@@ -1,0 +1,57 @@
+# Yerel geliştirme ortamı: API, işçi, PostgreSQL+PostGIS, Redis, MinIO.
+# Çalıştır:  cp .env.example .env && docker compose up -d --build   →  http://localhost:8080/docs
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: dogruev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dogruev}
+      POSTGRES_DB: dogruev
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5442:5432"]  # yerel PostgreSQL ile çakışmasın
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dogruev"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # S3 uyumlu dosya deposu. MinIO resmi imajları 2025'te Docker Hub'dan kalktığı için
+  # API-uyumlu RustFS kullanılıyor; üretimde herhangi bir S3 servisi (AWS S3, R2, Hetzner) bağlanabilir.
+  minio:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes: [miniodata:/data]
+    ports: ["9000:9000", "9001:9001"]
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    ports: ["8080:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_started }
+
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    command: ["celery", "-A", "app.worker", "worker", "-B", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
