@@ -277,8 +277,8 @@ class _MulkDetayEkraniState extends State<MulkDetayEkrani> {
       ),
     );
     if (tur == null) return;
-    final secim = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
-    final yol = secim?.files.single.path;
+    final secim = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+    final yol = secim.isEmpty ? null : secim.single.path;
     if (yol == null || !mounted) return;
     final barkodKontrol = TextEditingController();
     final barkod = await showDialog<String>(

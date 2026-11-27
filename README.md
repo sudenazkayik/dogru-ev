@@ -48,7 +48,7 @@ Sonra şu izinleri ekleyin:
   `<uses-permission android:name="android.permission.INTERNET"/>`;
   `<application>` içine `<meta-data android:name="com.google.ar.core" android:value="optional"/>`
   (AR'siz telefonlar da uygulamayı kurabilsin, elle ölçüme düşsün). Geliştirmede HTTP için `android:usesCleartextTraffic="true"`.
-- `android/app/build.gradle`: `minSdkVersion 24` (ARCore şartı).
+- `android/app/build.gradle.kts`: `minSdk = 28` (`ar_flutter_plugin_2` en az Android 9 ister).
 - `ios/Runner/Info.plist`: `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSPhotoLibraryUsageDescription`.
 
 > Not: Mobil kod bu oturumda derlenmedi (Flutter SDK indirilemedi). İlk `flutter analyze` küçük

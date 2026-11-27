@@ -67,21 +67,27 @@ diye işaretlenir.
 
 ## 4. Telefona kurulum
 
-API bilgisayarda çalışır (`docker compose up -d`); telefon aynı Wi-Fi'da olmalı. `.env` içinde
-`S3_PUBLIC_ENDPOINT=<bilgisayarın IP'si>:9000` olmalı (fotoğraflar için).
+API bilgisayarda çalışır; telefon aynı Wi-Fi'da olmalı (kurum ağı cihazları yalıtıyorsa telefonun kişisel erişim
+noktası). Kurulum tek komut: `sh mobile/telefona_kur.sh` bağlı cihazları listeler, `sh mobile/telefona_kur.sh <cihaz-id>`
+bilgisayarın IP'sini bulur, `.env`'deki `S3_PUBLIC_ENDPOINT`'i ayarlar, API'yi başlatır ve uygulamayı kurar.
+
+Bilgisayar hazırlığı (bir kez, bu Mac'te yapıldı): `brew install openjdk@21`, `brew install --cask android-commandlinetools`,
+SDK paketleri `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`, `ndk;28.2.13676358`,
+`flutter config --android-sdk /opt/homebrew/share/android-commandlinetools --jdk-dir <openjdk@21>`.
 
 **Android (ARCore destekli telefon):**
-1. Android SDK kurulumu: `brew install --cask android-studio`, Android Studio'dan SDK + platform-tools, sonra
-   `flutter doctor --android-licenses`.
-2. Telefonda Geliştirici seçenekleri → USB hata ayıklama; kabloyla bağla, `flutter devices` telefonu görmeli.
-3. `cd mobile && flutter run --dart-define=API_URL=http://<bilgisayarın-IP'si>:8080`
-4. Dağıtmak için: `flutter build apk --release --dart-define=API_URL=...` → `build/app/outputs/flutter-apk/app-release.apk`.
+1. Ayarlar → Telefon hakkında → Yapım numarasına 7 kez dokun → Geliştirici seçenekleri → USB hata ayıklama.
+2. Kabloyla bağla, telefondaki "USB hata ayıklamasına izin ver" sorusunu onayla; `flutter devices` telefonu görmeli.
+3. `sh mobile/telefona_kur.sh <cihaz-id>`. Kablosuz dağıtım için APK: `flutter build apk --release
+   --dart-define=API_URL=http://<IP>:8080` → `mobile/build/app/outputs/flutter-apk/app-release.apk`.
 
 **iPhone (ARKit, iPhone 6s ve sonrası):**
-1. Xcode kurulu. `open mobile/ios/Runner.xcworkspace` → Runner → Signing & Capabilities → kendi Apple ID'niz (ücretsiz
-   hesapla 7 gün geçerli imza).
-2. iPhone'u kabloyla bağla, Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu'nu aç.
-3. `cd mobile && flutter run --dart-define=API_URL=http://<bilgisayarın-IP'si>:8080`
+1. Bir kez: `open mobile/ios/Runner.xcworkspace` → Runner → Signing & Capabilities → Team: kendi Apple ID'niz.
+   Bundle Identifier başka biriyle çakışırsa sonuna ek yapın (ör. `tr.edu.trakya.dogruev.zeynep`). Ücretsiz
+   hesapta imza 7 gün geçerlidir; süre dolunca betiği yeniden çalıştırmak yeter.
+2. iPhone'u kabloyla bağla, "Bu bilgisayara güven" de; Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu'nu aç.
+3. `sh mobile/telefona_kur.sh <cihaz-id>`. İlk açılışta Ayarlar → Genel → VPN ve Cihaz Yönetimi'nden geliştiriciye
+   güven; uygulama yerel ağ izni sorduğunda izin ver.
 
 Bilinen risk: `ar_flutter_plugin_2` gerçek cihazda hiç denenmedi (`lib/screens/ar_capture.dart`). İlk cihaz denemesi
 Sprint 1'in işi; sorun çıkarsa AR ekranı eklentinin örnek uygulamasıyla karşılaştırılır.
