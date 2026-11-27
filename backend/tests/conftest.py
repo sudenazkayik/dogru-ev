@@ -7,6 +7,8 @@ import os
 
 os.environ.setdefault("ORTAM", "test")
 os.environ["CELERY_EAGER"] = "true"
+# Testler gerçek dil modeline gitmez; LLM yolu test_ajan.py'de sahte _sohbet ile denenir.
+os.environ["LLM_SAGLAYICI"] = "kural"
 _ana_url = os.environ.get("DATABASE_URL", "postgresql+psycopg://dogruev:dogruev@db:5432/dogruev")
 os.environ["DATABASE_URL"] = _ana_url.rsplit("/", 1)[0] + "/dogruev_test"
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://redis:6379/0").rsplit("/", 1)[0] + "/15"

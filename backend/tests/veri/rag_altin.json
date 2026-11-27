@@ -1,0 +1,29 @@
+{
+  "aciklama": "Mevzuat RAG'ı için altın sorgu kümesi. Her sorgunun doğru cevabı olan bölüm başlığının başı verilir. 'zor': sorgu, derlemdeki kelimeleri değil eş anlamlılarını kullanır (BM25'in bilinen zayıflığı).",
+  "sorgular": [
+    {"sorgu": "balkon net alana dahil mi", "beklenen": "Bağımsız bölüm net alanı"},
+    {"sorgu": "teras metrekareye eklenir mi", "beklenen": "Bağımsız bölüm net alanı", "zor": true},
+    {"sorgu": "kolonlar ve tesisat bacaları net alandan düşülür mü", "beklenen": "Bağımsız bölüm net alanı"},
+    {"sorgu": "net alan nasıl hesaplanır", "beklenen": "Bağımsız bölüm net alanı"},
+    {"sorgu": "sığınak net alana girer mi", "beklenen": "Bağımsız bölüm net alanı"},
+    {"sorgu": "müstakil evde otopark net alan", "beklenen": "Bağımsız bölüm net alanı"},
+    {"sorgu": "brüt alan nedir", "beklenen": "Bağımsız bölüm brüt alanı"},
+    {"sorgu": "dış duvar orta aksı brüt alan", "beklenen": "Bağımsız bölüm brüt alanı"},
+    {"sorgu": "çatı arası dubleks brüt alan nasıl bulunur", "beklenen": "Bağımsız bölüm brüt alanı"},
+    {"sorgu": "ortak alanlardan düşen pay brüt alana eklenir mi", "beklenen": "Bağımsız bölüm genel brüt alanı"},
+    {"sorgu": "eklentinin brüt alanı toplam alana katılır mı", "beklenen": "Bağımsız bölüm toplam brüt alanı"},
+    {"sorgu": "balkon tanımı nedir", "beklenen": "Balkon"},
+    {"sorgu": "üstü kapalı balkon", "beklenen": "Balkon"},
+    {"sorgu": "bodrum kat nedir", "beklenen": "Bodrum kat"},
+    {"sorgu": "zemin katın altındaki kat", "beklenen": "Bodrum kat"},
+    {"sorgu": "ters dubleks bodrum sayılır mı", "beklenen": "Bodrum kat"},
+    {"sorgu": "eklenti nedir", "beklenen": "Eklenti (Md"},
+    {"sorgu": "ayrı girişli depo alanı hesaplanması", "beklenen": "Eklenti net alanı", "zor": true},
+    {"sorgu": "apartmanın ortak yerleri nelerdir", "beklenen": "Ortak yerler"},
+    {"sorgu": "kat mülkiyeti bağımsız bölüm tanımı", "beklenen": "Bağımsız bölüm ve eklenti"},
+    {"sorgu": "ilanı akrabam verebilir mi", "beklenen": "İlanı kim verebilir", "zor": true},
+    {"sorgu": "emlakçı yetki belgesi olmadan ilan verebilir mi", "beklenen": "Yetki belgesi"},
+    {"sorgu": "ilanda ada parsel yazmak zorunlu mu", "beklenen": "İlanda konum bilgisi"},
+    {"sorgu": "kurallara uymayan ilana ne ceza verilir", "beklenen": "Yaptırım", "zor": true}
+  ]
+}

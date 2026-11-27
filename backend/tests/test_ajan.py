@@ -106,3 +106,39 @@ def test_kontrol_llm_hatasinda_kurala_doner(client, mulk, monkeypatch):
         ajan.get_settings.cache_clear()
     assert sonuc["yontem"] == "kural"
     assert [b["kod"] for b in sonuc["bulgular"]] == ["olcum_yok"]
+
+
+def _llm_kontrol(client, ahmet, ilan_id, monkeypatch, yanit: dict) -> dict:
+    _llm_ile(monkeypatch, lambda _: {"role": "assistant", "content": json.dumps(yanit, ensure_ascii=False)})
+    try:
+        return client.post(f"/listings/{ilan_id}/check", headers=ahmet).json()
+    finally:
+        monkeypatch.delenv("LLM_SAGLAYICI")
+        ajan.get_settings.cache_clear()
+
+
+def test_kontrol_llm_dayanaksiz_sayi_kurala_duser(client, mulk, monkeypatch):
+    """Model girdide olmayan bir sayı (uydurma oran) yazarsa yanıtı atılır."""
+    ahmet, mulk_id = mulk()
+    kose_olc(client, ahmet, mulk_id, 10, 9)
+    ilan_id = ilan_ac(client, ahmet, mulk_id, beyan=90).json()["id"]
+    client.patch(f"/listings/{ilan_id}", headers=ahmet, json={"aciklama": "Net 150 m² daire"}).raise_for_status()
+
+    sonuc = _llm_kontrol(client, ahmet, ilan_id, monkeypatch,
+                         {"aciklama": "Metindeki alan ölçümün %45 fazlası.", "ek_bulgular": []})
+    assert sonuc["yontem"] == "kural"
+    assert sonuc["aciklama"].startswith("Metinde net 150 m²")
+
+
+def test_kontrol_llm_bulgu_yoksa_aciklamayi_kod_yazar(client, mulk, monkeypatch):
+    """Dürüst ilanda modelin uydurduğu 'ihlal' açıklamaya girmez; ek bulgu yalnızca bilgi düzeyindedir."""
+    ahmet, mulk_id = mulk()
+    kose_olc(client, ahmet, mulk_id, 10, 9)
+    ilan_id = ilan_ac(client, ahmet, mulk_id, beyan=90).json()["id"]
+    client.patch(f"/listings/{ilan_id}", headers=ahmet, json={"aciklama": "Net 90 m² daire"}).raise_for_status()
+
+    sonuc = _llm_kontrol(client, ahmet, ilan_id, monkeypatch,
+                         {"aciklama": "Brüt alan yazılmamış, bu mevzuata aykırıdır.", "ek_bulgular": ["Başlık kısa."]})
+    assert sonuc["yontem"] == "llm"
+    assert sonuc["aciklama"] == "İlan metni ile ölçüm ve kayıtlar arasında çelişki bulunmadı."
+    assert [(b["kod"], b["ciddiyet"]) for b in sonuc["bulgular"]] == [("llm_gozlem", "bilgi")]

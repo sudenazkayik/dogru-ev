@@ -1,0 +1,29 @@
+{
+  "aciklama": "İlan kontrol ajanının kural katmanı için senaryolar. Varsayılan: ölçülen net 90 m², mülk kaydı 3+1, kat 2, belge yok. 'bilinen_sinir': kural katmanının bilerek yakalayamadığı durum; LLM katmanına bırakılır ve testte zorunlu tutulmaz.",
+  "varsayilan": {"olculen": 90, "brut": null, "oda_sayisi": "3+1", "kat_no": 2, "bodrum_uyarisi": false, "net_disi": []},
+  "senaryolar": [
+    {"ad": "Dürüst ilan", "metin": "Net 90 m² 3+1 daire", "beklenen": []},
+    {"ad": "Şişirilmiş net alan", "metin": "Net 130 m² 3+1 daire", "beklenen": ["metin_m2_asiyor"]},
+    {"ad": "Türü yazılmamış, brüt olabilir", "metin": "115 m² 3+1 daire", "beklenen": ["metin_m2_belirsiz"]},
+    {"ad": "Türü yazılmamış, çok büyük", "metin": "180 m² ferah daire", "beklenen": ["metin_m2_asiyor"]},
+    {"ad": "Brüt ve net tutarlı", "metin": "Brüt 115 m², net 90 m², 3+1", "beklenen": []},
+    {"ad": "Brüt alan abartılı", "metin": "Brüt 160 m² daire", "beklenen": ["metin_brut_tutarsiz"]},
+    {"ad": "Oda sayısı çelişkisi", "metin": "4+1 net 90 m²", "beklenen": ["oda_sayisi_celiski"]},
+    {"ad": "Ters dubleks, kat -1", "metin": "Ters dubleks 3+1", "kat_no": -1, "beklenen": ["bodrum_kat"]},
+    {"ad": "Ters dubleks ifadesi, kat 1, risk yok", "metin": "Ters dubleks 3+1", "kat_no": 1, "beklenen": []},
+    {"ad": "Bahçe katı, ölçümde bodrum riski", "metin": "Bahçe katı 3+1", "kat_no": 0, "bodrum_uyarisi": true, "beklenen": ["bodrum_kat"]},
+    {"ad": "Balkon ölçülmüş", "metin": "Net 90 m²", "net_disi": [{"oda": "balkon", "m2": 8}], "beklenen": ["net_disi_alan"]},
+    {"ad": "Ölçüm yok", "metin": "Net 150 m²", "olculen": null, "beklenen": ["olcum_yok"]},
+    {"ad": "Tolerans içinde (%3)", "metin": "Net 92 m²", "beklenen": []},
+    {"ad": "Toleransın hemen dışı", "metin": "net 93 m²", "beklenen": ["metin_m2_asiyor"]},
+    {"ad": "Belgedeki brüt tutarsız", "metin": "3+1 daire", "brut": 200, "beklenen": ["brut_net_orani"]},
+    {"ad": "Ondalık virgül", "metin": "net 92,5 m²", "beklenen": []},
+    {"ad": "'metrekare' ve sonra 'net'", "metin": "130 metrekare net kullanım", "beklenen": ["metin_m2_asiyor"]},
+    {"ad": "Büyük harf", "metin": "NET 130 M² 3+1", "beklenen": ["metin_m2_asiyor"]},
+    {"ad": "Birden çok sorun", "metin": "Net 130 m² 4+1 ters dubleks", "kat_no": -1, "beklenen": ["metin_m2_asiyor", "oda_sayisi_celiski", "bodrum_kat"]},
+    {"ad": "1+1 doğru", "metin": "1+1 stüdyo net 40 m²", "olculen": 40, "oda_sayisi": "1+1", "beklenen": []},
+    {"ad": "Sayı yazıyla", "metin": "Yüz otuz metrekare net daire", "beklenen": ["metin_m2_asiyor"], "bilinen_sinir": true},
+    {"ad": "Arsa alanı daire alanı sanılıyor", "metin": "130 m² arsa üzerinde 3+1 daire", "beklenen": [], "bilinen_sinir": true},
+    {"ad": "Balkon dahil yazılmış", "metin": "Balkon dahil 100 m²", "beklenen": ["metin_m2_asiyor"], "bilinen_sinir": true}
+  ]
+}

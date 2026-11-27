@@ -71,6 +71,8 @@ Gerçek telefonda fotoğrafların görünmesi için `.env` içindeki `S3_PUBLIC_
 | **Panorama modu** — LGT-Net/HorizonNet zemin sınırını bulur, kamera yüksekliğiyle metreye çevrilir | Geometri ve kuyruk hazır; **eğitilmiş model ağırlığı yok** | Evet (model gelince) |
 | **Elle giriş** — AR desteklemeyen telefonlar için en × boy | Çalışıyor | **Hayır** |
 
+Eğitim ve doğrulama planı, saha testi protokolü ve telefona kurulum: [`docs/EGITIM_VE_DOGRULAMA.md`](docs/EGITIM_VE_DOGRULAMA.md).
+
 Panorama modelini devreye almak: modeli ZInD + kendi verinizle eğitin, ONNX'e aktarın
 (girdi `(1,3,512,1024)`, çıktı `y_bon (1,2,1024)` radyan), dosyayı sunucuya koyup `LAYOUT_MODEL_YOLU` verin.
 
@@ -92,9 +94,25 @@ belgelerle ve mevzuatla karşılaştırır.
 | RAG | `backend/app/rag.py`, `backend/app/mevzuat/*.md` | İmar yönetmeliği, Kat Mülkiyeti Kanunu ve ilan doğrulama kurallarında BM25 araması; her bulguya dayandığı madde eklenir |
 | Ajan (LLM) | `backend/app/ajan.py` `_ajan` | `mevzuat_ara` aracını çağırarak bulguları ilan sahibine açıklar, kuralların yakalamadığı metin çelişkilerini "bilgi" olarak ekler. Sayıları ve ciddiyeti değiştiremez |
 
-LLM'siz (`LLM_SAGLAYICI=kural`) da çalışır; LLM hata verirse kural açıklamasına düşer. Bir modele bağlamak için
+LLM'siz (`LLM_SAGLAYICI=kural`) da çalışır; LLM hata verirse kural açıklamasına düşer. Korumalar (`llm_degerlendir`): açıklamada girdide ya da getirilen maddede olmayan bir sayı varsa LLM yanıtı atılır; bulgu yoksa açıklamayı kod yazar. Yerel model: `brew install ollama && ollama pull qwen2.5:7b`, `.env`'de `LLM_SAGLAYICI=openai_uyumlu`, `LLM_URL=http://host.docker.internal:11434/v1`, `LLM_MODEL=qwen2.5:7b`. Ölçüm: `eval/llm_degerlendirme.py`. Bir modele bağlamak için
 `.env.example`'daki `LLM_*` ayarlarına bakın. Mevzuat derlemi (`app/mevzuat/`) yayından önce hukukçuya
 kontrol ettirilmeli; Taşınmaz Ticareti Hakkında Yönetmelik madde metni derleme eklenmeli (şu an Bakanlık duyurusunun özeti var).
+
+## Değerlendirme ve grafikler
+
+```bash
+sh eval/calistir.sh ../Gorseller        # testler + RAG/ajan metrikleri + ölçüm simülasyonu grafikleri
+python3 docs/sekiller.py ../Gorseller   # sprint Gantt'ı, ajan akış şeması, örnek rapor kartı
+python3 eval/demo_kontrol.py > ../Gorseller/ornek_dogrulama_raporu.json   # çalışan API'ye uçtan uca demo
+```
+
+| Dosya | İçerik |
+|---|---|
+| `backend/tests/veri/rag_altin.json` | 24 altın sorgu (4'ü eş anlamlı); `test_degerlendirme.py` Recall@3 ≥ 0,85 ve MRR ≥ 0,75 ister |
+| `backend/tests/veri/ajan_senaryolari.json` | 23 ilan senaryosu; `bilinen_sinir` olanlar kural katmanının bilerek kaçırdıkları (LLM'e bırakılır) |
+| `backend/tests/degerlendirme.py` | Metrikler (testler ve grafikler aynı kodu kullanır) |
+| `eval/olcum_analizi.py` | Saha testi: `python eval/olcum_analizi.py saha.csv` → MAE, MAPE, Bland-Altman, önerilen `M2_TOLERANS` (şablon: `eval/saha_sablonu.csv`) |
+| `eval/grafikler.py` | Grafikler; ölçüm grafikleri **simülasyondur**, saha verisi değildir |
 
 ## Tasarım
 
