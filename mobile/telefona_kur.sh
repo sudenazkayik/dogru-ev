@@ -18,6 +18,7 @@ if ! grep -q "^S3_PUBLIC_ENDPOINT=$IP:9000$" .env; then
   echo ".env: S3_PUBLIC_ENDPOINT=$IP:9000"
 fi
 docker compose up -d api worker
+for _ in $(seq 30); do curl -sf "http://$IP:8080/docs" >/dev/null && break; sleep 1; done  # API'nin açılmasını bekle
 curl -sf "http://$IP:8080/docs" >/dev/null || { echo "API http://$IP:8080 adresinde yanıt vermiyor."; exit 1; }
 cd mobile
 flutter run --release -d "$1" --dart-define=API_URL="http://$IP:8080"
