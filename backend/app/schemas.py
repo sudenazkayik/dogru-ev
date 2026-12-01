@@ -113,6 +113,15 @@ class KoseOlcumGirdi(Model):
     kamera_yuksekligi: float | None = Field(default=None, gt=0, lt=3)
 
 
+class KoseOnizlemeGirdi(Model):
+    koseler: list[tuple[float, float]] = Field(min_length=3, max_length=32)
+
+
+class KoseOnizlemeCikti(Model):
+    olculen_net_m2: float
+    guven_skoru: float
+
+
 # --- İlan ---
 IlanTip = Literal["satilik", "kiralik"]
 

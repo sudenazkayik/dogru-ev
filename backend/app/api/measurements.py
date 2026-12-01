@@ -10,7 +10,7 @@ from app.api.common import MAX_PANORAMA, RESIM_TURLERI, benim_mulkum, dosya_oku
 from app.api.listings import mulk_ilanlarini_guncelle
 from app.deps import DB, Ben
 from app.models import Medya, Olcum
-from app.schemas import KoseOlcumGirdi, OlcumCikti
+from app.schemas import KoseOlcumGirdi, KoseOnizlemeCikti, KoseOnizlemeGirdi, OlcumCikti
 from app.storage import get_depo
 from app.worker import panorama_olc
 
@@ -48,6 +48,18 @@ def kose_olcumu_kaydet(girdi: KoseOlcumGirdi, db: DB, ben: Ben) -> Olcum:
     db.commit()
     db.refresh(olcum)
     return olcum
+
+
+@router.post("/corners/preview", response_model=KoseOnizlemeCikti)
+def kose_olcumu_onizle(girdi: KoseOnizlemeGirdi, ben: Ben) -> KoseOnizlemeCikti:
+    """Hızlı ölç / saha testi: aynı hesap ve doğrulama, mülke kaydetmeden."""
+    from dogruev_ml.layout import OlcumHatasi, kose_olcumu
+
+    try:
+        alan, guven = kose_olcumu(girdi.koseler)
+    except OlcumHatasi as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
+    return KoseOnizlemeCikti(olculen_net_m2=alan, guven_skoru=guven)
 
 
 @router.post("", response_model=OlcumCikti, status_code=status.HTTP_202_ACCEPTED)

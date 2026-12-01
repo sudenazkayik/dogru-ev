@@ -196,6 +196,10 @@ def ilan_guncelle(ilan_id: int, girdi: IlanGuncelle, db: DB, ben: Ben) -> IlanDe
     degisiklik = girdi.model_dump(exclude_unset=True)
     if ilan.durum == "incelemede" and "durum" in degisiklik and degisiklik["durum"] == "aktif":
         raise HTTPException(status.HTTP_409_CONFLICT, "İlan incelemede; yönetici onayı bekleniyor.")
+    if degisiklik.get("durum") == "aktif" and ilan.durum != "aktif" and db.scalar(
+        select(Ilan.id).where(Ilan.mulk_id == ilan.mulk_id, Ilan.id != ilan.id, Ilan.durum.in_(("aktif", "incelemede")))
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bu mülk için zaten aktif bir ilan var.")
     for alan, deger in degisiklik.items():
         setattr(ilan, alan, deger)
     olculen = toplam_olculen(db, ilan.mulk_id)
@@ -206,6 +210,19 @@ def ilan_guncelle(ilan_id: int, girdi: IlanGuncelle, db: DB, ben: Ben) -> IlanDe
     db.commit()
     db.refresh(ilan)
     return detay(db, ilan, ben)
+
+
+@router.delete("/{ilan_id}", status_code=status.HTTP_204_NO_CONTENT)
+def ilan_sil(ilan_id: int, db: DB, ben: Ben) -> None:
+    """İlanı ve ona bağlı teklif, favori ve notları siler (FK ON DELETE CASCADE). Geri alınamaz;
+    geçici olarak kaldırmak için PATCH durum=pasif. İncelemedeki ilan, şikâyet kaydı kaybolmasın diye silinemez."""
+    ilan = db.get(Ilan, ilan_id)
+    if ilan is None or ilan.sahip_id != ben.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "İlan bulunamadı.")
+    if ilan.durum == "incelemede":
+        raise HTTPException(status.HTTP_409_CONFLICT, "İlan incelemede; yönetici kararından sonra silebilirsiniz.")
+    db.delete(ilan)
+    db.commit()
 
 
 @router.post("/{ilan_id}/check", response_model=IlanKontrolCikti)

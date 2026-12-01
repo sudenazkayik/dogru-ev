@@ -190,6 +190,11 @@ class Api extends ChangeNotifier {
               }),
           (d) => Olcum.fromJson(d));
 
+  /// Hızlı ölç: sunucudaki aynı hesap ve doğrulama, mülke kaydetmeden. Döndürür: net m².
+  Future<double> olcumOnizle(List<List<double>> koseler) => _cagir(
+      () => _dio.post('/measurements/corners/preview', data: {'koseler': koseler}),
+      (d) => (d['olculen_net_m2'] as num).toDouble());
+
   Future<void> olcumSil(int id) => _cagir(() => _dio.delete('/measurements/$id'), (_) {});
 
   Future<void> belgeYukle(int mulkId, String tur, String dosyaYolu, String? barkod) => _cagir(
@@ -220,6 +225,8 @@ class Api extends ChangeNotifier {
       _cagir(() => _dio.patch('/listings/$id', data: veri), (d) => IlanDetay.fromJson(d));
 
   Future<void> bodrumItiraz(int id) => _cagir(() => _dio.post('/listings/$id/basement-objection'), (_) {});
+
+  Future<void> ilanSil(int id) => _cagir(() => _dio.delete('/listings/$id'), (_) {});
 
   Future<IlanKontrol> ilanKontrol(int id) =>
       _cagir(() => _dio.post('/listings/$id/check'), (d) => IlanKontrol.fromJson(d));

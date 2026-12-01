@@ -103,6 +103,27 @@ def test_tek_aktif_ilan(client, mulk):
     assert ilan_ac(client, ahmet, mulk_id).status_code == 409
 
 
+def test_ilan_kaldir_yeniden_yayinla_sil(client, mulk, giris):
+    ahmet, mulk_id = mulk()
+    ilk = ilan_ac(client, ahmet, mulk_id).json()["id"]
+    assert client.patch(f"/listings/{ilk}", headers=ahmet, json={"durum": "pasif"}).status_code == 200
+    ikinci = ilan_ac(client, ahmet, mulk_id).json()["id"]
+    assert client.patch(f"/listings/{ilk}", headers=ahmet, json={"durum": "aktif"}).status_code == 409
+    assert client.delete(f"/listings/{ikinci}", headers=giris("5329998877")).status_code == 404
+    assert client.delete(f"/listings/{ikinci}", headers=ahmet).status_code == 204
+    assert client.get(f"/listings/{ikinci}", headers=ahmet).status_code == 404
+    assert client.patch(f"/listings/{ilk}", headers=ahmet, json={"durum": "aktif"}).status_code == 200
+
+
+def test_kose_onizleme_kaydetmez(client, mulk):
+    ahmet, mulk_id = mulk()
+    y = client.post("/measurements/corners/preview", headers=ahmet, json={"koseler": [[0, 0], [4, 0], [4, 3], [0, 3]]})
+    assert y.status_code == 200 and y.json()["olculen_net_m2"] == 12
+    assert client.post("/measurements/corners/preview", headers=ahmet,
+                       json={"koseler": [[0, 0], [4, 4], [4, 0], [0, 4]]}).status_code == 422
+    assert client.get(f"/properties/{mulk_id}", headers=ahmet).json()["toplam_olculen_m2"] is None
+
+
 def test_gecersiz_kose(client, mulk):
     ahmet, mulk_id = mulk()
     y = client.post("/measurements/corners", headers=ahmet,

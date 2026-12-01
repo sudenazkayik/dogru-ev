@@ -544,6 +544,34 @@ class _IlanDetayEkraniState extends State<IlanDetayEkrani> {
               }
             },
           ),
+        if (ilan.durum != 'incelemede')
+          ListTile(
+            leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+            title: Text('İlanı sil', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            onTap: () async {
+              final evet = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('İlan silinsin mi?'),
+                  content: const Text('İlan, gelen teklifler ve notlar kalıcı olarak silinir. Geri alınamaz. '
+                      'Geçici olarak gizlemek için "Yayından kaldır"ı kullanın.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sil')),
+                  ],
+                ),
+              );
+              if (evet != true) return;
+              try {
+                await api.ilanSil(ilan.id);
+                if (!mounted) return;
+                bilgiGoster(context, 'İlan silindi.');
+                Navigator.pop(context);
+              } catch (e) {
+                if (mounted) hataGoster(context, e);
+              }
+            },
+          ),
       ]),
     );
   }

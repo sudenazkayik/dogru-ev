@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import 'floor_plan.dart';
 import 'listing_detail_screen.dart';
 import 'measure_screen.dart';
+import 'quick_measure_screen.dart';
 import '../theme.dart';
 
 class MulklerimEkrani extends StatefulWidget {
@@ -33,7 +34,13 @@ class _MulklerimEkraniState extends State<MulklerimEkrani> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Evlerim')),
+      appBar: AppBar(title: const Text('Evlerim'), actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HizliOlcumEkrani())),
+          icon: const Icon(Icons.view_in_ar),
+          label: const Text('Hızlı ölç'),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final eklendi = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const MulkFormu()));
