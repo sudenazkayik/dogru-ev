@@ -55,6 +55,27 @@ class _GirisEkraniState extends State<GirisEkrani> {
     }
   }
 
+  Future<void> _sunucuDegistir() async {
+    final api = context.read<Api>();
+    final c = TextEditingController(text: api.sunucu);
+    final tamam = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Sunucu adresi'),
+        content: TextField(
+          controller: c,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(helperText: 'Bilgisayarın IP adresi, ör. 192.168.1.102'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Kaydet')),
+        ],
+      ),
+    );
+    if (tamam == true && c.text.trim().isNotEmpty) await api.sunucuAyarla(c.text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -129,6 +150,12 @@ class _GirisEkraniState extends State<GirisEkrani> {
                       }),
               child: const Text('Numarayı değiştir'),
             ),
+          const SizedBox(height: 24),
+          TextButton.icon(
+            onPressed: _sunucuDegistir,
+            icon: const Icon(Icons.dns_outlined, size: 18),
+            label: Text('Sunucu: ${context.watch<Api>().sunucu}'),
+          ),
         ]),
       ),
     );

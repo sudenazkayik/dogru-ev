@@ -57,7 +57,20 @@ class Api extends ChangeNotifier {
     ));
   }
 
+  /// Bilgisayarın IP'si değişince uygulamayı yeniden kurmadan adres giriş ekranından değiştirilir.
+  String get sunucu => _dio.options.baseUrl;
+
+  Future<void> sunucuAyarla(String adres) async {
+    var a = adres.trim().replaceAll(RegExp(r'/+$'), '');
+    if (!a.startsWith('http')) a = 'http://$a';
+    if (!RegExp(r':\d+$').hasMatch(a)) a = '$a:8080';
+    _dio.options.baseUrl = a;
+    await _depo.write(key: 'sunucu', value: a);
+    notifyListeners();
+  }
+
   Future<void> baslat() async {
+    _dio.options.baseUrl = await _depo.read(key: 'sunucu') ?? apiUrl;
     _access = await _depo.read(key: 'access');
     _refresh = await _depo.read(key: 'refresh');
     if (_access != null) {
@@ -73,7 +86,7 @@ class Api extends ChangeNotifier {
 
   Future<bool> _yenile() async {
     try {
-      final y = await Dio(BaseOptions(baseUrl: apiUrl)).post('/auth/refresh', data: {'refresh_token': _refresh});
+      final y = await Dio(BaseOptions(baseUrl: sunucu)).post('/auth/refresh', data: {'refresh_token': _refresh});
       await _jetonlariKaydet(y.data);
       return true;
     } catch (_) {
@@ -93,7 +106,8 @@ class Api extends ChangeNotifier {
     _access = null;
     _refresh = null;
     ben = null;
-    await _depo.deleteAll();
+    await _depo.delete(key: 'access');
+    await _depo.delete(key: 'refresh');
     notifyListeners();
   }
 
