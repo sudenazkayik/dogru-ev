@@ -71,7 +71,7 @@ API bilgisayarda çalışır; telefon aynı Wi-Fi'da olmalı (kurum ağı cihazl
 noktası). Kurulum tek komut: `sh mobile/telefona_kur.sh` bağlı cihazları listeler, `sh mobile/telefona_kur.sh <cihaz-id>`
 bilgisayarın IP'sini bulur, `.env`'deki `S3_PUBLIC_ENDPOINT`'i ayarlar, API'yi başlatır ve uygulamayı kurar.
 IP sonradan değişirse yeniden kurmak gerekmez: giriş ekranının altındaki "Sunucu" düğmesinden yeni IP girilir
-(fotoğraf bağlantıları için betiği telefon bağlı olmadan da çalıştırıp `.env`'i güncelleyin).
+(önce `sh mobile/telefona_kur.sh` parametresiz çalıştırılır; `.env`i günceller ve adresi yazar).
 
 Bilgisayar hazırlığı (bir kez, bu Mac'te yapıldı): `brew install openjdk@21`, `brew install --cask android-commandlinetools`,
 SDK paketleri `platform-tools`, `platforms;android-36`, `build-tools;36.0.0`, `ndk;28.2.13676358`,
