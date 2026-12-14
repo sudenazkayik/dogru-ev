@@ -292,8 +292,15 @@ class Bulgu(Model):
     kaynaklar: list[MevzuatAlinti] = []
 
 
+class AracIzi(Model):
+    arac: str
+    girdi: dict
+    ozet: str
+
+
 class IlanKontrolCikti(Model):
     ilan_id: int
     yontem: Literal["kural", "llm"]
     bulgular: list[Bulgu]
     aciklama: str
+    iz: list[AracIzi] = []

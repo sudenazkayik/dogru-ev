@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_anahtar: str = ""
     llm_zaman_asimi_sn: float = 60
+    # Hibrit RAG: boşsa yalnızca BM25. Ör. bge-m3 (çok dilli). gomme_url boşsa llm_url kullanılır.
+    gomme_model: str = ""
+    gomme_url: str = ""
 
     cors_origins: str = "*"
     celery_eager: bool = False

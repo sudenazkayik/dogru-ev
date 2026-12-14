@@ -25,6 +25,22 @@ void main() {
     expect(o.poligon.length, 4);
   });
 
+  test('İlan kontrol raporu: bulgular ve ajan araç izi', () {
+    final k = IlanKontrol.fromJson({
+      'yontem': 'llm',
+      'aciklama': 'Metinde net 130 m² yazıyor.',
+      'bulgular': [
+        {'kod': 'metin_m2_asiyor', 'ciddiyet': 'yuksek', 'mesaj': 'x', 'kaynaklar': []}
+      ],
+      'iz': [
+        {'arac': 'oda_olcumleri', 'girdi': {}, 'ozet': '2 sonuç'},
+        {'arac': 'mevzuat_ara', 'girdi': {'sorgu': 'net alan'}, 'ozet': '3 sonuç'},
+      ],
+    });
+    expect(k.araclar, ['oda_olcumleri', 'mevzuat_ara']);
+    expect(IlanKontrol.fromJson({'yontem': 'kural', 'aciklama': '', 'bulgular': []}).araclar, isEmpty);
+  });
+
   testWidgets('Kat planı ve hukuki metin çizilir', (tester) async {
     final olcum = Olcum.fromJson({
       'id': 1, 'mulk_id': 2, 'oda_tipi': 'salon', 'kaynak': 'ar_kose', 'durum': 'tamam', 'hata': null,

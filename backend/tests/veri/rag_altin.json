@@ -1,29 +1,263 @@
 {
   "aciklama": "Mevzuat RAG'ı için altın sorgu kümesi. Her sorgunun doğru cevabı olan bölüm başlığının başı verilir. 'zor': sorgu, derlemdeki kelimeleri değil eş anlamlılarını kullanır (BM25'in bilinen zayıflığı).",
   "sorgular": [
-    {"sorgu": "balkon net alana dahil mi", "beklenen": "Bağımsız bölüm net alanı"},
-    {"sorgu": "teras metrekareye eklenir mi", "beklenen": "Bağımsız bölüm net alanı", "zor": true},
-    {"sorgu": "kolonlar ve tesisat bacaları net alandan düşülür mü", "beklenen": "Bağımsız bölüm net alanı"},
-    {"sorgu": "net alan nasıl hesaplanır", "beklenen": "Bağımsız bölüm net alanı"},
-    {"sorgu": "sığınak net alana girer mi", "beklenen": "Bağımsız bölüm net alanı"},
-    {"sorgu": "müstakil evde otopark net alan", "beklenen": "Bağımsız bölüm net alanı"},
-    {"sorgu": "brüt alan nedir", "beklenen": "Bağımsız bölüm brüt alanı"},
-    {"sorgu": "dış duvar orta aksı brüt alan", "beklenen": "Bağımsız bölüm brüt alanı"},
-    {"sorgu": "çatı arası dubleks brüt alan nasıl bulunur", "beklenen": "Bağımsız bölüm brüt alanı"},
-    {"sorgu": "ortak alanlardan düşen pay brüt alana eklenir mi", "beklenen": "Bağımsız bölüm genel brüt alanı"},
-    {"sorgu": "eklentinin brüt alanı toplam alana katılır mı", "beklenen": "Bağımsız bölüm toplam brüt alanı"},
-    {"sorgu": "balkon tanımı nedir", "beklenen": "Balkon"},
-    {"sorgu": "üstü kapalı balkon", "beklenen": "Balkon"},
-    {"sorgu": "bodrum kat nedir", "beklenen": "Bodrum kat"},
-    {"sorgu": "zemin katın altındaki kat", "beklenen": "Bodrum kat"},
-    {"sorgu": "ters dubleks bodrum sayılır mı", "beklenen": "Bodrum kat"},
-    {"sorgu": "eklenti nedir", "beklenen": "Eklenti (Md"},
-    {"sorgu": "ayrı girişli depo alanı hesaplanması", "beklenen": "Eklenti net alanı", "zor": true},
-    {"sorgu": "apartmanın ortak yerleri nelerdir", "beklenen": "Ortak yerler"},
-    {"sorgu": "kat mülkiyeti bağımsız bölüm tanımı", "beklenen": "Bağımsız bölüm ve eklenti"},
-    {"sorgu": "ilanı akrabam verebilir mi", "beklenen": "İlanı kim verebilir", "zor": true},
-    {"sorgu": "emlakçı yetki belgesi olmadan ilan verebilir mi", "beklenen": "Yetki belgesi"},
-    {"sorgu": "ilanda ada parsel yazmak zorunlu mu", "beklenen": "İlanda konum bilgisi"},
-    {"sorgu": "kurallara uymayan ilana ne ceza verilir", "beklenen": "Yaptırım", "zor": true}
+    {
+      "sorgu": "balkon net alana dahil mi",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "teras metrekareye eklenir mi",
+      "beklenen": "Bağımsız bölüm net alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "kolonlar ve tesisat bacaları net alandan düşülür mü",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "net alan nasıl hesaplanır",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "sığınak net alana girer mi",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "müstakil evde otopark net alan",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "brüt alan nedir",
+      "beklenen": "Bağımsız bölüm brüt alanı"
+    },
+    {
+      "sorgu": "dış duvar orta aksı brüt alan",
+      "beklenen": "Bağımsız bölüm brüt alanı"
+    },
+    {
+      "sorgu": "çatı arası dubleks brüt alan nasıl bulunur",
+      "beklenen": "Bağımsız bölüm brüt alanı"
+    },
+    {
+      "sorgu": "ortak alanlardan düşen pay brüt alana eklenir mi",
+      "beklenen": "Bağımsız bölüm genel brüt alanı"
+    },
+    {
+      "sorgu": "eklentinin brüt alanı toplam alana katılır mı",
+      "beklenen": "Bağımsız bölüm toplam brüt alanı"
+    },
+    {
+      "sorgu": "balkon tanımı nedir",
+      "beklenen": "Balkon"
+    },
+    {
+      "sorgu": "üstü kapalı balkon",
+      "beklenen": "Balkon"
+    },
+    {
+      "sorgu": "bodrum kat nedir",
+      "beklenen": "Bodrum kat"
+    },
+    {
+      "sorgu": "zemin katın altındaki kat",
+      "beklenen": "Bodrum kat"
+    },
+    {
+      "sorgu": "ters dubleks bodrum sayılır mı",
+      "beklenen": "Bodrum kat"
+    },
+    {
+      "sorgu": "eklenti nedir",
+      "beklenen": "Eklenti (Md"
+    },
+    {
+      "sorgu": "ayrı girişli depo alanı hesaplanması",
+      "beklenen": "Eklenti net alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "apartmanın ortak yerleri nelerdir",
+      "beklenen": "Ortak yerler"
+    },
+    {
+      "sorgu": "kat mülkiyeti bağımsız bölüm tanımı",
+      "beklenen": "Bağımsız bölüm ve eklenti"
+    },
+    {
+      "sorgu": "ilanı akrabam verebilir mi",
+      "beklenen": "İlanı kim verebilir",
+      "zor": true
+    },
+    {
+      "sorgu": "emlakçı yetki belgesi olmadan ilan verebilir mi",
+      "beklenen": "Yetki belgesi"
+    },
+    {
+      "sorgu": "ilanda ada parsel yazmak zorunlu mu",
+      "beklenen": "İlanda konum bilgisi"
+    },
+    {
+      "sorgu": "kurallara uymayan ilana ne ceza verilir",
+      "beklenen": "Yaptırım",
+      "zor": true
+    },
+    {
+      "sorgu": "kapı eşikleri net alana dahil mi",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "sıva payı net alandan düşülür mü",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "asansör boşluğu net alan hesabında",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "merdiven altı alçak bölüm net alana girer mi",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "kat bahçesi net alana eklenir mi",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "duvarlar arasında kalan temiz alan",
+      "beklenen": "Bağımsız bölüm net alanı"
+    },
+    {
+      "sorgu": "evin içinden ölçülen kullanılabilir taban alanı",
+      "beklenen": "Bağımsız bölüm net alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "dairenin oturulabilir gerçek büyüklüğü",
+      "beklenen": "Bağımsız bölüm net alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "şaftlar brüt alana dahil mi",
+      "beklenen": "Bağımsız bölüm brüt alanı"
+    },
+    {
+      "sorgu": "duvar kalınlığı dahil dairenin toplam büyüklüğü",
+      "beklenen": "Bağımsız bölüm brüt alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "dış ölçülerle hesaplanan daire büyüklüğü",
+      "beklenen": "Bağımsız bölüm brüt alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "genel brüt alan nasıl hesaplanır",
+      "beklenen": "Bağımsız bölüm genel brüt alanı"
+    },
+    {
+      "sorgu": "merdiven ve koridor payı eklenmiş büyüklük",
+      "beklenen": "Bağımsız bölüm genel brüt alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "toplam brüt alan nedir",
+      "beklenen": "Bağımsız bölüm toplam brüt alanı"
+    },
+    {
+      "sorgu": "depo eklenince dairenin toplam büyüklüğü",
+      "beklenen": "Bağımsız bölüm toplam brüt alanı",
+      "zor": true
+    },
+    {
+      "sorgu": "balkonun en az bir cephesi açık mı olmalı",
+      "beklenen": "Balkon"
+    },
+    {
+      "sorgu": "mutfağa bağlı dışarıya açık küçük bölüm nedir",
+      "beklenen": "Balkon",
+      "zor": true
+    },
+    {
+      "sorgu": "bodrum katta daire",
+      "beklenen": "Bodrum kat"
+    },
+    {
+      "sorgu": "yer altındaki kat ne demek",
+      "beklenen": "Bodrum kat",
+      "zor": true
+    },
+    {
+      "sorgu": "bağımsız bölüme tahsis edilmiş yer",
+      "beklenen": "Bağımsız bölüm ve eklenti"
+    },
+    {
+      "sorgu": "kat maliki kime denir",
+      "beklenen": "Bağımsız bölüm ve eklenti"
+    },
+    {
+      "sorgu": "anagayrimenkul nedir",
+      "beklenen": "Bağımsız bölüm ve eklenti"
+    },
+    {
+      "sorgu": "tapuda daire olarak kayıtlı mülk ne sayılır",
+      "beklenen": "Bağımsız bölüm ve eklenti",
+      "zor": true
+    },
+    {
+      "sorgu": "ortak yerler ve kullanma hakkı",
+      "beklenen": "Ortak yerler"
+    },
+    {
+      "sorgu": "apartmanın merdiveni ve bahçesi kime ait",
+      "beklenen": "Ortak yerler",
+      "zor": true
+    },
+    {
+      "sorgu": "ayrı girişli eklentinin temiz alanı",
+      "beklenen": "Eklenti net alanı"
+    },
+    {
+      "sorgu": "ilanı ev sahibinin eşi verebilir mi",
+      "beklenen": "İlanı kim verebilir"
+    },
+    {
+      "sorgu": "e-devlet üzerinden emlak işletmesine yetki verme",
+      "beklenen": "İlanı kim verebilir"
+    },
+    {
+      "sorgu": "kardeşimin evini satışa koyabilir miyim",
+      "beklenen": "İlanı kim verebilir",
+      "zor": true
+    },
+    {
+      "sorgu": "yetki belgesi olmayan emlak işletmesi",
+      "beklenen": "Yetki belgesi"
+    },
+    {
+      "sorgu": "sisteme entegre olmadan verilen ilan kaldırılır mı",
+      "beklenen": "Yetki belgesi"
+    },
+    {
+      "sorgu": "lisanssız emlakçı satış duyurusu yayınlayabilir mi",
+      "beklenen": "Yetki belgesi",
+      "zor": true
+    },
+    {
+      "sorgu": "ilanda il ilçe mahalle bilgisi",
+      "beklenen": "İlanda konum bilgisi"
+    },
+    {
+      "sorgu": "satış duyurusunda adres ne kadar ayrıntılı olmalı",
+      "beklenen": "İlanda konum bilgisi",
+      "zor": true
+    },
+    {
+      "sorgu": "idari para cezası ne kadar",
+      "beklenen": "Yaptırım"
+    },
+    {
+      "sorgu": "kurallara uymayan emlakçıya ne olur",
+      "beklenen": "Yaptırım",
+      "zor": true
+    }
   ]
 }

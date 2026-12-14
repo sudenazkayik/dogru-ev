@@ -73,7 +73,7 @@ def test_kontrol_llm_dongusu(client, mulk, monkeypatch):
             {"aciklama": "Metindeki 150 m² ölçümü aşıyor (İmar Yön. md. 4).", "ek_bulgular": ["Başlık abartılı."]})},
     ]
 
-    def sahte_sohbet(mesajlar):
+    def sahte_sohbet(mesajlar, _araclar):
         gelen.append(list(mesajlar))
         return yanitlar[len(gelen) - 1]
 
@@ -95,7 +95,7 @@ def test_kontrol_llm_hatasinda_kurala_doner(client, mulk, monkeypatch):
     ahmet, mulk_id = mulk()
     ilan_id = ilan_ac(client, ahmet, mulk_id, beyan=90).json()["id"]
 
-    def bozuk(_):
+    def bozuk(*_):
         raise ValueError("bozuk yanıt")
 
     _llm_ile(monkeypatch, bozuk)
@@ -109,7 +109,7 @@ def test_kontrol_llm_hatasinda_kurala_doner(client, mulk, monkeypatch):
 
 
 def _llm_kontrol(client, ahmet, ilan_id, monkeypatch, yanit: dict) -> dict:
-    _llm_ile(monkeypatch, lambda _: {"role": "assistant", "content": json.dumps(yanit, ensure_ascii=False)})
+    _llm_ile(monkeypatch, lambda *_: {"role": "assistant", "content": json.dumps(yanit, ensure_ascii=False)})
     try:
         return client.post(f"/listings/{ilan_id}/check", headers=ahmet).json()
     finally:

@@ -22,7 +22,7 @@ import numpy as np  # noqa: E402
 
 from app import ajan  # noqa: E402
 from app.config import get_settings  # noqa: E402
-from tests.degerlendirme import _yukle  # noqa: E402
+from tests.degerlendirme import _yukle, senaryo  # noqa: E402
 
 def calistir() -> list[dict]:
     veri = _yukle("ajan_senaryolari.json")
@@ -30,15 +30,17 @@ def calistir() -> list[dict]:
     gercek_sohbet = ajan._sohbet
     sonuc = []
     for s in veri["senaryolar"]:
-        d = {**v, **{k: s[k] for k in v if k in s}}
-        g = ajan.gozlem(beyan_net=d["olculen"] or 0, brut=d["brut"], olculen=d["olculen"], net_disi=d["net_disi"],
-                        bodrum=d["bodrum_uyarisi"], kat_no=d["kat_no"], oda_sayisi=d["oda_sayisi"], metin=s["metin"])
+        g, araclar = senaryo(s, v)
         bulgular = ajan.kural_bulgulari(g)
+        if g["metin"]["talimat"]:  # üründe olduğu gibi: talimatlı metin modele gitmez
+            sonuc.append({"ad": s["ad"], "llm_atlandi": True})
+            print(f"ATLA          {s['ad']}")
+            continue
         gorulen: list[list[dict]] = []
 
-        def izle(mesajlar):
+        def izle(mesajlar, araclar_):
             gorulen.append(list(mesajlar))
-            return gercek_sohbet(mesajlar)
+            return gercek_sohbet(mesajlar, araclar_)
 
         ajan._sohbet = izle
         bas = time.perf_counter()
@@ -46,9 +48,10 @@ def calistir() -> list[dict]:
                  "kural_bulgulari": [b["kod"] for b in bulgular]}
         kural_aciklama = " ".join(b["mesaj"] for b in bulgular) or "Çelişki bulunmadı."
         try:
-            llm_aciklama, ek = ajan.llm_degerlendir(g, bulgular, s["metin"])
+            llm_aciklama, ek, iz = ajan.llm_degerlendir(g, bulgular, s["metin"], araclar)
             satir.update(gecerli=True, denetimden_gecti=True, llm_aciklamasi_kullanildi=llm_aciklama is not None,
-                         aciklama=llm_aciklama or kural_aciklama, ek_bulgular=ek)
+                         aciklama=llm_aciklama or kural_aciklama, ek_bulgular=ek,
+                         araclar=[i["arac"] for i in iz])
         except ValueError as e:
             # dayanaksız sayı (denetim reddi) ya da bozuk JSON: kullanıcı kural açıklamasını görür
             satir.update(gecerli="dayanaksız sayı" in str(e), denetimden_gecti=False, llm_aciklamasi_kullanildi=False,
@@ -66,6 +69,7 @@ def calistir() -> list[dict]:
 
 
 def grafik(sonuc: list[dict], klasor: Path, model: str, etiket: str) -> dict:
+    sonuc = [r for r in sonuc if not r.get("llm_atlandi")]
     n = len(sonuc)
     gecerli = [r for r in sonuc if r["gecerli"]]
     sinir = [r for r in sonuc if r["bilinen_sinir"]]

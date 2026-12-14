@@ -456,6 +456,21 @@ class _IlanDetayEkraniState extends State<IlanDetayEkrani> {
             Text(sonuc.aciklama),
             const SizedBox(height: 8),
             for (final b in sonuc.bulgular) _bulguKarti(b),
+            if (sonuc.araclar.isNotEmpty)
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final a in sonuc.araclar)
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: const Icon(Icons.manage_search, size: 16),
+                    label: Text(const {
+                          'mevzuat_ara': 'Mevzuat',
+                          'oda_olcumleri': 'Oda ölçümleri',
+                          'belge_durumu': 'Belge',
+                          'fiyat_karsilastir': 'Emsal fiyat',
+                        }[a] ??
+                        a),
+                  ),
+              ]),
             const SizedBox(height: 8),
             Text(
               sonuc.yontem == 'llm'

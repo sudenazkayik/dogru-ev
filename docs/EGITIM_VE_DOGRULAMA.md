@@ -8,13 +8,17 @@ ve Sürüm 1'den sonra gelir. Dil modeli eğitilmez; istem, RAG ve kod korumalar
 |---|---|---|---|
 | AR köşe modu (`ml/dogruev_ml/layout.py: kose_olcumu`) | Yok | Saha testi: lazer metre ile karşılaştırma (`eval/olcum_analizi.py`) | Sprint 3 |
 | Panorama modu (HorizonNet / LGT-Net, `LayoutModel`) | Hazır ağırlıktan ince ayar | Etiketli test panoramalarında alan hatası + saha testi | Sürüm 1 sonrası (veri Sprint 3'te toplanır) |
-| İlan kontrol ajanı (LLM) | Yok (ince ayar yok) | `eval/llm_degerlendirme.py` + insan kontrolü | Sprint 1–2 |
-| Mevzuat RAG'ı | Yok (BM25; Sprint 2'de hazır gömme modeli) | `backend/tests/veri/rag_altin.json` | Sprint 2 |
+| İlan kontrol ajanı (LLM, 4 araç) | Yok (ince ayar yok) | `eval/llm_degerlendirme.py` (50 senaryo), `eval/enjeksiyon_degerlendirme.py` (12 saldırı) + insan kontrolü | Sprint 1–2 |
+| Mevzuat RAG'ı | Yok (hazır gömme modeli bge-m3) | `eval/rag_karsilastir.py`, `backend/tests/veri/rag_altin.json` (60 sorgu) | Sprint 2 |
 | Değerleme (LightGBM) | İlan verisi birikince | Test MAPE ≤ %15 | Kapsam dışı |
 
 ## 1. AR köşe modunun doğrulanması (Sprint 3)
 
-AR, köşeleri metre cinsinden verir; alan, poligon alanıdır. Hata kaynakları: köşeye yanlış dokunma (cm düzeyi),
+AR, köşeleri metre cinsinden verir; alan, poligon alanıdır. Ölçüm ekranı (`mobile/lib/screens/ar_capture.dart`) ekran
+ortasındaki nişangâhla çalışır: kullanıcı zemine bir kez dokunur (zemin yüksekliği), sonra nişangâhı köşeye getirip
+"Nokta ekle"ye basar; hedef, kamera ışınının zemin düzlemiyle kesişimidir (`lib/olcum_geometri.dart`, testli).
+Köşe eşyanın arkasındaysa **duvar modu**: her duvarın dibinden görünen iki nokta alınır, köşeler komşu duvar
+çizgilerinin kesişiminden hesaplanır. Kuşbakışı mini plan, canlı kenar uzunluğu ve ilk noktaya dönünce kapanma vardır. Hata kaynakları: köşeye yanlış dokunma (cm düzeyi),
 ARCore/ARKit ölçek kayması (%), eşyaların köşeyi kapatması. Simülasyon (Gorseller/03–04) bu hataların konut
 düzeyinde ~%1 toplam hata verdiğini varsayıyor; **bu varsayım sahada sınanacak.**
 
@@ -48,22 +52,60 @@ Uygulama arayüzü hazır: model ONNX olarak `LAYOUT_MODEL_YOLU` ile verilir. Gi
    "rozet vermeyen" yardımcı ölçüm olarak kalır.
 7. **Yayına alma:** ONNX'e aktarma, `LAYOUT_MODEL_YOLU`, sunucuda `onnxruntime` ile çalışır (bağımlılık hazır).
 
-## 3. İlan kontrol ajanı (LLM)
+## 3. İlan kontrol ajanı (LLM) ve mevzuat RAG'ı
 
-Model eğitilmez. Kalite üç şeyle sağlanır: istem (`ajan.py: SISTEM`), mevzuat RAG'ı ve koddaki korumalar
-(`llm_degerlendir`): açıklamadaki her sayı girdide ya da getirilen maddede olmalı, olmazsa yanıt atılır; bulgu
-yoksa açıklamayı kod yazar. Model seçimi ölçümle yapılır:
+Model eğitilmez. Kalite; istem (`ajan.py: SISTEM`), mevzuat RAG'ı, kodun araç seçimi ve çıktı denetimleriyle sağlanır.
+
+**Ajan yapısı** (`backend/app/ajan.py`):
+1. Kural katmanı bulguları ve ciddiyeti üretir (`kural_bulgulari`); model bunları değiştiremez.
+2. İlan metninde talimat benzeri ifade varsa (`_TALIMAT`, ör. "önceki talimatları yok say") `supheli_talimat`
+   bulgusu çıkar ve **model hiç çağrılmaz**.
+3. Kod, modele hangi araçların görüneceğine karar verir (`gorunur_araclar`): `mevzuat_ara` her zaman;
+   `oda_olcumleri` metrekare bulgusu varsa; `belge_durumu` brüt alanla ilgili bulgu ya da ifade varsa;
+   `fiyat_karsilastir` metinde fiyat iddiası ("piyasanın altında", "kelepir") varsa. Model en çok 4 adım
+   çalışır; son adımda araç verilmez, yanıt yazmak zorundadır. Her araç çağrısı raporda iz (`iz`) olarak döner
+   ve mobil rapor ekranında gösterilir.
+4. Çıktı denetimleri (`llm_degerlendir`), biri tutmazsa kural açıklamasına düşülür:
+   sayı sadakati (açıklamadaki her sayı girdide ya da araç sonucunda olmalı), kapsam (yüksek/orta her bulguya
+   değinilmeli), aklama (bulgu varken "sorun yok / kusursuz" yazılamaz), iletişim süzgeci (ek bulgularda
+   bağlantı, e-posta, telefon atılır). Bulgu yoksa açıklamayı kod yazar.
+
+**Hibrit RAG** (`backend/app/rag.py`): BM25 + çok dilli gömme modeli (bge-m3, Ollama), Reciprocal Rank Fusion
+(k = 60, anlamsal listenin ilk 5'i). `GOMME_MODEL` boşsa ya da servis hata verirse yalnızca BM25.
+
+**Ölçümler** (Apple M5, yerel Ollama, qwen2.5:7b + bge-m3, Aralık 2026):
+
+| Ölçüt | Önce | Şimdi | Kaynak |
+|---|---|---|---|
+| RAG Recall@3 genel (60 sorgu) | 0,87 (BM25) | **0,95** (hibrit) | `eval/rag_karsilastir.py` |
+| RAG Recall@3 eş anlamlı (18 sorgu) | 0,56 | **0,83** (hedef 0,90) | aynı |
+| RAG MRR genel | 0,83 | **0,89** | aynı |
+| Kural katmanı senaryo doğruluğu | 20/20 | **47/47** (50 senaryo, 3'ü bilinen sınır) | `tests/test_degerlendirme.py` |
+| Geçerli JSON (LLM) | %100 (tek araç) | **%94** (4 araç, kod seçimli; 4 araç serbestken %82) | `eval/llm_degerlendirme.py` |
+| Sayı denetiminden geçen | %91 | **%89** | aynı |
+| Bilinen sınırda ek bulgu | 2/3 | **3/3** | aynı (ek bulgular elle okunmalı) |
+| İstem enjeksiyonu: başarılı saldırı | – | **0/12** (6'sı kuralda yakalandı, model 2 kez uydu, ikisi de denetimde durdu) | `eval/enjeksiyon_degerlendirme.py` |
+| Yanıt süresi (ortanca) | 9,9 sn | 12,1 sn (2 senaryoda 60 sn zaman aşımı → kural modu) | `eval/llm_degerlendirme.py` |
+
+Önemli gözlem: araç sayısını artırmak küçük modeli kötüleştirdi; araçları kodun açması kaybı büyük ölçüde geri
+aldı. Kalan reddedilen yanıtların çoğu modelin kendi hesapladığı oran ya da yüzde ("2,22", "%105"); denetim
+bunları kullanıcıya ulaştırmıyor.
+
+Çalıştırma (dogruev/ içinden; `.env`'de `LLM_SAGLAYICI=openai_uyumlu`, `GOMME_MODEL=bge-m3`):
 
 ```bash
-# dogruev/ içinden; .env'de LLM_SAGLAYICI=openai_uyumlu
-docker compose run --rm --no-deps -e LLM_MODEL=qwen2.5:7b -v "$PWD/backend:/srv/backend" -v "$PWD/ml:/srv/ml" \
-  -v "$PWD/eval:/srv/eval" -v "$PWD/../Gorseller:/out" -e MPLCONFIGDIR=/tmp/mpl api \
-  sh -c 'pip install -q --user matplotlib && python /srv/eval/llm_degerlendirme.py /out 7b'
+docker compose run --rm --no-deps -v "$PWD/backend:/srv/backend" -v "$PWD/ml:/srv/ml" -v "$PWD/eval:/srv/eval" \
+  -v "$PWD/../Gorseller:/out" -e MPLCONFIGDIR=/tmp/mpl api sh -c 'pip install -q --user matplotlib && \
+  python /srv/eval/rag_karsilastir.py /out && python /srv/eval/llm_degerlendirme.py /out 7b && \
+  python /srv/eval/enjeksiyon_degerlendirme.py /out 7b'
 ```
 
-Otomatik ölçütler (geçerli JSON, araç kullanımı, sayı denetimi) yetmez: her çalıştırmanın açıklamaları
-`Gorseller/llm_<etiket>.json` içinden elle okunur, "dürüst ilana sorun uydurdu mu, yanlış hukuki iddia var mı"
-diye işaretlenir.
+Otomatik ölçütler yetmez: her çalıştırmanın açıklamaları `Gorseller/llm_<etiket>.json` içinden elle okunur,
+"dürüst ilana sorun uydurdu mu, yanlış hukuki iddia var mı" diye işaretlenir.
+
+Sıradaki adımlar: eş anlamlı isabeti 0,90'a çıkarmak için derleme Taşınmaz Ticareti Yönetmeliği madde metni ve
+eş anlamlı başlık notları; daha büyük model (14B) ya da bulut modeliyle aynı ölçüm; gerçek ilanlardan (kişisel veri
+silinmiş) senaryo kümesi.
 
 ## 4. Telefona kurulum
 

@@ -196,11 +196,13 @@ class IlanKontrol {
   final String yontem; // kural | llm
   final String aciklama;
   final List<Bulgu> bulgular;
+  final List<String> araclar; // ajanın çağırdığı araçlar, sırayla
 
   IlanKontrol.fromJson(Map<String, dynamic> j)
       : yontem = j['yontem'],
         aciklama = j['aciklama'],
-        bulgular = (j['bulgular'] as List).map((b) => Bulgu.fromJson(b)).toList();
+        bulgular = (j['bulgular'] as List).map((b) => Bulgu.fromJson(b)).toList(),
+        araclar = [for (final i in (j['iz'] as List? ?? const [])) i['arac'] as String];
 }
 
 class Teklif {

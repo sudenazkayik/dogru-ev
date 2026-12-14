@@ -18,11 +18,11 @@ def _yukle(ad: str) -> dict:
     return json.loads((VERI / ad).read_text(encoding="utf-8"))
 
 
-def rag_sonuclari(k: int = 3) -> list[dict]:
-    """Her altın sorgu için doğru bölümün ilk k sonuçtaki sırası (yoksa None)."""
+def rag_sonuclari(k: int = 3, yontem: str | None = None) -> list[dict]:
+    """Her altın sorgu için doğru bölümün ilk k sonuçtaki sırası (yoksa None). yontem: bm25 | hibrit | ayardan."""
     satirlar = []
     for s in _yukle("rag_altin.json")["sorgular"]:
-        basliklar = [p.baslik for p in ara(s["sorgu"], k=k)]
+        basliklar = [p.baslik for p in ara(s["sorgu"], k=k, yontem=yontem)]
         sira = next((i + 1 for i, b in enumerate(basliklar) if b.startswith(s["beklenen"])), None)
         satirlar.append({**s, "zor": s.get("zor", False), "sira": sira, "ilk": basliklar[0] if basliklar else None})
     return satirlar
@@ -37,14 +37,27 @@ def rag_metrikleri(satirlar: list[dict]) -> dict:
     }
 
 
+def senaryo(s: dict, v: dict) -> tuple[dict, dict]:
+    """Bir senaryonun gözlemi ve ajanın veri araçları (veritabanı yerine senaryodan)."""
+    d = {**v, **{k: s[k] for k in v if k in s}}
+    g = gozlem(beyan_net=d["olculen"] or 0, brut=d["brut"], olculen=d["olculen"], net_disi=d["net_disi"],
+               bodrum=d["bodrum_uyarisi"], kat_no=d["kat_no"], oda_sayisi=d["oda_sayisi"], metin=s["metin"])
+    odalar = [{"oda": "tüm odalar", "m2": d["olculen"], "kaynak": "ar_kose", "net_alana_dahil": True}] if d["olculen"] else []
+    odalar += [{**n, "kaynak": "ar_kose", "net_alana_dahil": False} for n in d["net_disi"]]
+    araclar = {
+        "oda_olcumleri": lambda: odalar,
+        "belge_durumu": lambda: {"dogrulanmis_belge": d["brut"] is not None, "brut_m2": d["brut"], "beyan_brut_m2": None},
+        "fiyat_karsilastir": lambda: s.get("fiyat") or {"hata": "Bu bölgede karşılaştırma için yeterli emsal ilan yok."},
+    }
+    return g, araclar
+
+
 def ajan_sonuclari() -> list[dict]:
     veri = _yukle("ajan_senaryolari.json")
     v = veri["varsayilan"]
     satirlar = []
     for s in veri["senaryolar"]:
-        d = {**v, **{k: s[k] for k in v if k in s}}
-        g = gozlem(beyan_net=d["olculen"] or 0, brut=d["brut"], olculen=d["olculen"], net_disi=d["net_disi"],
-                   bodrum=d["bodrum_uyarisi"], kat_no=d["kat_no"], oda_sayisi=d["oda_sayisi"], metin=s["metin"])
+        g, _ = senaryo(s, v)
         bulunan = {b["kod"] for b in kural_bulgulari(g)}
         beklenen = set(s["beklenen"])
         satirlar.append({"ad": s["ad"], "bilinen_sinir": s.get("bilinen_sinir", False),
