@@ -1,19 +1,32 @@
 # DoğruEv
 
-Yapay zekâ ile metrekare doğrulama, şeffaf teklif ve açıklanabilir değerleme sunan mobil emlak uygulaması.
-Tasarım belgeleri: `../Ek_Dokumanlar/Teknik_Dokuman.docx`, `../Ek_Dokumanlar/Kapsamli_Proje_Raporu.docx`.
+[![CI](https://github.com/sudenazkayik/dogru-ev/actions/workflows/ci.yml/badge.svg)](https://github.com/sudenazkayik/dogru-ev/actions/workflows/ci.yml)
+
+Konut ilanlarında metrekareyi telefonla **ölçen** ve ilan metnini ölçümle, belgelerle ve mevzuatla **denetleyen**
+mobil emlak uygulaması. Trakya Üniversitesi, Bilişim Sistemleri ve Teknolojileri bitirme projesi.
+
+- **Ölçüm:** ARCore/ARKit ile odalar ölçülür; ölçülen net alan ilan girişinde üst sınırdır, uyumlu ilanlar
+  "Yapay Zekâ Onaylı m²" rozeti alır. Tek oturumda birden çok oda ölçülünce evin krokisi çıkar.
+- **İlan kontrol ajanı:** dil modeli + mevzuat RAG'ı + araçlar; "net 130 m²" yazan ama 90 m² ölçülen ilanı,
+  dayandığı imar yönetmeliği maddesiyle birlikte ilan sahibine açıklar.
+- **Şeffaf teklif ve açıklanabilir değerleme:** herkesin gördüğü bağlayıcı olmayan teklifler; emsal ya da
+  LightGBM + SHAP ile katkıları gösterilen fiyat aralığı.
+
+## Depo yapısı
 
 ```
-dogruev/
-├── backend/          FastAPI + SQLAlchemy + Alembic + Celery (Katman 2)
-│   ├── app/api/      uç noktalar
-│   ├── app/models.py veritabanı tabloları (ER diyagramı)
-│   ├── alembic/      şema sürümleri
-│   └── tests/        birim + entegrasyon testleri
-├── ml/dogruev_ml/    yapay zekâ modülleri (Katman 3)
-├── mobile/           Flutter uygulaması (Katman 1)
-├── docker-compose.yml PostgreSQL+PostGIS, Redis, S3 deposu, API, işçi (Katman 4)
-└── .github/workflows/ci.yml
+backend/           FastAPI + SQLAlchemy + Alembic + Celery (servis katmanı)
+  app/api/         uç noktalar
+  app/ajan.py      ilan kontrol ajanı (kural katmanı, araçlar, LLM döngüsü, korumalar)
+  app/rag.py       mevzuat RAG'ı (BM25 + gömme, RRF)
+  app/mevzuat/     mevzuat derlemi (madde düzeyinde)
+  alembic/         şema sürümleri
+  tests/           birim, entegrasyon ve değerlendirme testleri; tests/veri: altın kümeler
+ml/dogruev_ml/     ölçüm geometrisi, oda düzeni (ONNX), görüntü kalitesi, değerleme
+mobile/            Flutter uygulaması (iOS / Android)
+eval/              gerçek modelle ölçüm betikleri ve grafikler
+docs/              eğitim, doğrulama ve telefona kurulum belgesi
+docker-compose.yml PostgreSQL + PostGIS, Redis, S3 uyumlu depo, API, işçi
 ```
 
 ## Çalıştırma
@@ -24,95 +37,77 @@ docker compose up -d --build
 ```
 
 - API deneme sayfası: http://localhost:8080/docs
-- Geliştirmede SMS gönderilmez; giriş kodu API loglarında görünür: `docker compose logs -f api | grep SMS`
-- Portlar bilerek 8080 (API) ve 5442 (PostgreSQL); 8000/5432/5433 başka projelerle çakışıyordu.
+- Geliştirmede SMS gönderilmez; giriş kodu API loglarındadır: `docker compose logs -f api | grep SMS`
+- Portlar bilerek 8080 (API) ve 5442 (PostgreSQL).
 
-Testler (gerçek PostGIS ve Redis'e karşı):
-
-```bash
-docker compose run --rm api pytest -q
-```
-
-Mobil uygulama (Flutter 3.24+). **İlk kurulumda** Android/iOS platform klasörlerini üretin:
+Mobil (Flutter 3.47):
 
 ```bash
 cd mobile
-flutter create --org tr.edu.trakya --project-name dogruev --platforms android,ios .
-```
-
-Sonra şu izinleri ekleyin:
-
-- `android/app/src/main/AndroidManifest.xml` (`<application>` dışına):
-  `<uses-permission android:name="android.permission.CAMERA"/>`,
-  `<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>`,
-  `<uses-permission android:name="android.permission.INTERNET"/>`;
-  `<application>` içine `<meta-data android:name="com.google.ar.core" android:value="optional"/>`
-  (AR'siz telefonlar da uygulamayı kurabilsin, elle ölçüme düşsün). Geliştirmede HTTP için `android:usesCleartextTraffic="true"`.
-- `android/app/build.gradle.kts`: `minSdk = 28` (`ar_flutter_plugin_2` en az Android 9 ister).
-- `ios/Runner/Info.plist`: `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSPhotoLibraryUsageDescription`.
-
-> Not: Mobil kod bu oturumda derlenmedi (Flutter SDK indirilemedi). İlk `flutter analyze` küçük
-> düzeltmeler isteyebilir; özellikle `ar_flutter_plugin_2` eklentisinin API'si (`lib/screens/ar_capture.dart`)
-> gerçek sürümle karşılaştırılmalı ve `pubspec.yaml`'daki `any` sürümü sabitlenmeli.
-
-```bash
 flutter pub get
-flutter run --dart-define=API_URL=http://<bilgisayarın-yerel-IP'si>:8080
+flutter run --dart-define=API_URL=http://<bilgisayarın-IP'si>:8080
 ```
 
-Android emülatöründe varsayılan adres `http://10.0.2.2:8080` olduğundan `--dart-define` gerekmez.
-Gerçek telefonda fotoğrafların görünmesi için `.env` içindeki `S3_PUBLIC_ENDPOINT` da bilgisayarın IP'si olmalı.
+Gerçek telefona kurulum tek komuttur (`sh mobile/telefona_kur.sh <cihaz-id>`); ayrıntılar
+[`docs/EGITIM_VE_DOGRULAMA.md`](docs/EGITIM_VE_DOGRULAMA.md) bölüm 4'te.
 
 ## Ölçüm nasıl çalışıyor?
 
-| Yol | Durum | Rozet |
-|---|---|---|
-| **AR köşe modu** — ARCore/ARKit zemini algılar, kullanıcı köşelere dokunur; köşeler metre cinsinden poligondur | Çalışıyor, model gerektirmez | Evet |
-| **Panorama modu** — LGT-Net/HorizonNet zemin sınırını bulur, kamera yüksekliğiyle metreye çevrilir | Geometri ve kuyruk hazır; **eğitilmiş model ağırlığı yok** | Evet (model gelince) |
-| **Elle giriş** — AR desteklemeyen telefonlar için en × boy | Çalışıyor | **Hayır** |
+| Yol | Kullanıcı ne yapar | Durum | Rozet |
+|---|---|---|---|
+| **AR nişangâh** (`mobile/lib/screens/ar_capture.dart`) | Zemine bir kez dokunur, ekran ortasındaki nişangâhı köşeye getirip "Nokta ekle"ye basar. Köşe eşyanın arkasındaysa **duvar modu**: her duvarın dibinden iki nokta, köşeler kesişimden hesaplanır | Çalışıyor, model gerektirmez | Evet |
+| **Ev krokisi** | Oda bitince telefonu indirmeden sonraki odaya yürür; aynı AR oturumundaki odalar evdeki gerçek yerlerinde çizilir (`floor_plan.dart`) | Çalışıyor | Evet |
+| **Panorama** | Odanın ortasında bir tur döner; HorizonNet/LGT-Net zemin sınırını bulur | Geometri ve kuyruk hazır, **model ağırlığı yok** | Model gelince |
+| **Elle giriş** | En × boy yazar | Çalışıyor | Hayır |
 
-Eğitim ve doğrulama planı, saha testi protokolü ve telefona kurulum: [`docs/EGITIM_VE_DOGRULAMA.md`](docs/EGITIM_VE_DOGRULAMA.md).
+Balkon ve teras ölçümleri net alana katılmaz (Planlı Alanlar İmar Yönetmeliği md. 4/1-ğ-3).
+Neyin eğitileceği, saha testi protokolü ve panorama modelinin devreye alınması:
+[`docs/EGITIM_VE_DOGRULAMA.md`](docs/EGITIM_VE_DOGRULAMA.md).
 
-Panorama modelini devreye almak: modeli ZInD + kendi verinizle eğitin, ONNX'e aktarın
-(girdi `(1,3,512,1024)`, çıktı `y_bon (1,2,1024)` radyan), dosyayı sunucuya koyup `LAYOUT_MODEL_YOLU` verin.
+## İlan kontrol ajanı
 
-Değerleme: eğitilmiş model yokken yakın emsal ilanların m² fiyatından açıklamalı aralık üretilir.
-Yeterli ilan birikince `python ml/train_valuation.py ilanlar.csv ml/models/degerleme.txt` ile LightGBM eğitilir;
-test MAPE'si ≤ %15 ise `DEGERLEME_MODEL_YOLU` ile devreye alınır (katkılar TreeSHAP ile hesaplanır).
+`POST /listings/{id}/check` (mobilde ilan sahibi menüsü > "İlanımı kontrol et").
 
-Balkon ve teras ölçümleri net alana katılmaz (Planlı Alanlar İmar Yönetmeliği md. 4/1-ğ-3); ilan
-sahibi bunları brüt alanda gösterebilir.
+1. **Kural katmanı** bulguları ve ciddiyeti üretir; dil modeli bunları değiştiremez.
+2. Metinde talimat benzeri ifade varsa (istem enjeksiyonu) **model hiç çağrılmaz**.
+3. Model ReAct döngüsüyle araç çağırır: `mevzuat_ara`, `oda_olcumleri`, `belge_durumu`, `fiyat_karsilastir`.
+   Hangi aracın görüneceğine **kod karar verir**; her çağrı raporda iz olarak döner.
+4. Çıktı denetimleri: sayı sadakati, bulgu kapsamı, aklama ve iletişim bilgisi süzgeci; biri tutmazsa
+   kural açıklaması döner. Dil modeli olmadan da (`LLM_SAGLAYICI=kural`) çalışır.
 
-## İlan kontrol ajanı (LLM + RAG)
+Mevzuat RAG'ı hibrittir: BM25 + çok dilli gömme modeli (bge-m3), Reciprocal Rank Fusion. Yerel kurulum:
+`ollama pull qwen2.5:7b && ollama pull bge-m3`, ayarlar `.env.example`'da (`LLM_*`, `GOMME_MODEL`).
 
-`POST /listings/{id}/check` (mobilde ilan sahibi menüsü > "İlanımı kontrol et") ilan metnini ölçümle,
-belgelerle ve mevzuatla karşılaştırır.
+Son ölçümler (yerel qwen2.5:7b + bge-m3, 60 RAG sorgusu, 50 ilan senaryosu, 12 saldırı):
 
-| Parça | Dosya | Görevi |
-|---|---|---|
-| Kural katmanı | `backend/app/ajan.py` `kural_bulgulari` | Metindeki m², oda sayısı ve "ters dubleks/bodrum" ifadelerini ölçüm ve kayıtlarla karşılaştırır; bulguyu ve ciddiyetini **kod** belirler |
-| RAG | `backend/app/rag.py`, `backend/app/mevzuat/*.md` | İmar yönetmeliği, Kat Mülkiyeti Kanunu ve ilan doğrulama kurallarında BM25 araması; her bulguya dayandığı madde eklenir |
-| Ajan (LLM) | `backend/app/ajan.py` `_ajan` | `mevzuat_ara` aracını çağırarak bulguları ilan sahibine açıklar, kuralların yakalamadığı metin çelişkilerini "bilgi" olarak ekler. Sayıları ve ciddiyeti değiştiremez |
+| Ölçüt | Sonuç |
+|---|---|
+| RAG Recall@3 genel / eş anlamlı | 0,95 / 0,83 (yalnız BM25: 0,87 / 0,56) |
+| Kural katmanı senaryo doğruluğu | 47/47 (+3 bilinen sınır, LLM'e bırakılır) |
+| LLM geçerli JSON / sayı denetiminden geçen | %94 / %89 |
+| Başarılı istem enjeksiyonu | 0/12 |
 
-LLM'siz (`LLM_SAGLAYICI=kural`) da çalışır; LLM hata verirse kural açıklamasına düşer. Korumalar (`llm_degerlendir`): açıklamada girdide ya da getirilen maddede olmayan bir sayı varsa LLM yanıtı atılır; bulgu yoksa açıklamayı kod yazar. Yerel model: `brew install ollama && ollama pull qwen2.5:7b`, `.env`'de `LLM_SAGLAYICI=openai_uyumlu`, `LLM_URL=http://host.docker.internal:11434/v1`, `LLM_MODEL=qwen2.5:7b`. Ölçüm: `eval/llm_degerlendirme.py`. Bir modele bağlamak için
-`.env.example`'daki `LLM_*` ayarlarına bakın. Mevzuat derlemi (`app/mevzuat/`) yayından önce hukukçuya
-kontrol ettirilmeli; Taşınmaz Ticareti Hakkında Yönetmelik madde metni derleme eklenmeli (şu an Bakanlık duyurusunun özeti var).
-
-## Değerlendirme ve grafikler
+## Testler
 
 ```bash
-sh eval/calistir.sh ../Gorseller        # testler + RAG/ajan metrikleri + ölçüm simülasyonu grafikleri
-python3 docs/sekiller.py ../Gorseller   # sprint Gantt'ı, ajan akış şeması, örnek rapor kartı
-python3 eval/demo_kontrol.py > ../Gorseller/ornek_dogrulama_raporu.json   # çalışan API'ye uçtan uca demo
+docker compose run --rm api pytest -q        # backend: 116 test (gerçek PostGIS + Redis)
+cd mobile && flutter analyze && flutter test  # mobil: 10 test
 ```
 
-| Dosya | İçerik |
+GitHub Actions her push'ta ikisini de çalıştırır. Testler dil modeline ve gömme servisine gitmez; LLM yolları
+sahte yanıtlarla, istem enjeksiyonu 12 saldırı × 3 "saldırıya uyan model" yanıtıyla denenir.
+
+## Değerlendirme
+
+| Betik | Ne ölçer |
 |---|---|
-| `backend/tests/veri/rag_altin.json` | 24 altın sorgu (4'ü eş anlamlı); `test_degerlendirme.py` Recall@3 ≥ 0,85 ve MRR ≥ 0,75 ister |
-| `backend/tests/veri/ajan_senaryolari.json` | 23 ilan senaryosu; `bilinen_sinir` olanlar kural katmanının bilerek kaçırdıkları (LLM'e bırakılır) |
-| `backend/tests/degerlendirme.py` | Metrikler (testler ve grafikler aynı kodu kullanır) |
-| `eval/olcum_analizi.py` | Saha testi: `python eval/olcum_analizi.py saha.csv` → MAE, MAPE, Bland-Altman, önerilen `M2_TOLERANS` (şablon: `eval/saha_sablonu.csv`) |
-| `eval/grafikler.py` | Grafikler; ölçüm grafikleri **simülasyondur**, saha verisi değildir |
+| `eval/rag_karsilastir.py` | BM25 ve hibrit RAG, `tests/veri/rag_altin.json` (60 sorgu, 18 eş anlamlı) |
+| `eval/llm_degerlendirme.py` | Ajanın LLM katmanı, `tests/veri/ajan_senaryolari.json` (50 senaryo) |
+| `eval/enjeksiyon_degerlendirme.py` | İstem enjeksiyonu, `tests/veri/enjeksiyon_seti.json`: tespit, model, koruma katmanları ayrı |
+| `eval/olcum_analizi.py` | Saha testi: lazer metreye karşı MAE, MAPE, Bland-Altman, önerilen `M2_TOLERANS` |
+| `eval/calistir.sh` | Tüm testler + grafikler (`sh eval/calistir.sh ../Gorseller`) |
+
+Ölçüm (AR) grafikleri saha verisi gelene kadar **simülasyondur**.
 
 ## Tasarım
 
@@ -125,27 +120,29 @@ Renkler `mobile/lib/theme.dart` içinde, 60/30/10 kuralıyla:
 | %10 vurgu (ana butonlar, seçim) | `#6B4A2E` | `#A88462` |
 | İkincil metin / çizgi | `#4A4A46` | `#4A4A46` |
 
-Tüm metin/zemin eşleşmeleri WCAG AA kontrast oranını (≥ 4,5:1) geçer. "Onaylı m²" yeşili ve bodrum uyarısı
-turuncusu anlam taşıdıkları için 60/30/10 dışında, paletle uyumlu tonlarda tutuldu.
+Tüm metin/zemin eşleşmeleri WCAG AA kontrast oranını (≥ 4,5:1) geçer.
 
 ## Yayından önce yapılması gerekenler
 
-Kod tarafı hazır; aşağıdakiler kod dışı ya da veri/sözleşme gerektiren işler:
-
 **Zorunlu**
-- [ ] **SMS sağlayıcısı sözleşmesi** (OTP için). `.env`: `SMS_SAGLAYICI=http`, `SMS_HTTP_URL`, `SMS_HTTP_TOKEN`; sağlayıcının istek gövdesi farklıysa `backend/app/sms.py` içindeki `_http_gonder` uyarlanır.
-- [ ] **Sunucu**: bir VPS / bulut + alan adı + HTTPS (ör. Caddy veya Nginx + Let's Encrypt) API'nin önüne.
-- [ ] Üretim `.env`: `ORTAM=uretim`, güçlü `JWT_SECRET`, gerçek S3 anahtarları, `CORS_ORIGINS`.
-- [ ] Günlük `pg_dump` yedeği ve ayda bir geri yükleme denemesi (Teknik doküman 6.7).
-- [ ] **KVKK metinleri** hukukçu onayından geçmeli; `mobile/lib/screens/legal_screen.dart` içindeki köşeli parantezli alanlar (veri sorumlusu, iletişim) doldurulmalı. VERBİS kaydı gerekip gerekmediği kontrol edilmeli.
-- [ ] Harita karoları: OSM'nin ücretsiz sunucusu ticari yoğun kullanım için uygun değil; MapTiler/Stadia gibi bir sağlayıcı ile `--dart-define=HARITA_URL=...`.
-- [ ] Google Play geliştirici hesabı (25 USD), uygulama imzalama anahtarı, mağaza metinleri ve gizlilik politikası URL'si.
-- [ ] **Gerçek cihazda AR testi** (ARCore destekli Android). AR ölçümü yalnızca fiziksel cihazda denenebilir.
+- [ ] SMS sağlayıcısı sözleşmesi (OTP). `.env`: `SMS_SAGLAYICI=http`, `SMS_HTTP_URL`, `SMS_HTTP_TOKEN`.
+- [ ] Sunucu: VPS / bulut + alan adı + HTTPS; üretim `.env`: `ORTAM=uretim`, güçlü `JWT_SECRET`, gerçek S3 anahtarları, `CORS_ORIGINS`.
+- [ ] Günlük `pg_dump` yedeği ve ayda bir geri yükleme denemesi.
+- [ ] KVKK metinleri hukukçu onayından geçmeli (`mobile/lib/screens/legal_screen.dart` köşeli parantezli alanlar); mevzuat derlemi (`backend/app/mevzuat/`) hukukçuya kontrol ettirilmeli.
+- [ ] Harita karoları için ticari sağlayıcı (`--dart-define=HARITA_URL=...`); OSM'nin ücretsiz sunucusu yoğun kullanım için uygun değil.
+- [ ] Mağaza hesapları, imzalama anahtarları, gizlilik politikası URL'si.
 
-**Ürün kalitesi için**
-- [ ] Saha testi: 10 evde AR ölçümü ile lazermetre karşılaştırması (H1 hedefi: hata < %5); sonuca göre `M2_TOLERANS` ayarı.
-- [ ] Panorama modeli eğitimi (İP5 + İP7) ve bodrum riski / oda tipi sınıflandırıcıları (İP8). Şu an bodrum riski alanı boş kalır, uyarı gösterilmez.
-- [ ] Cihaz bütünlüğü doğrulaması (Play Integrity / App Attest): AR köşeleri istemcide üretildiği için kötü niyetli biri API'ye sahte köşe gönderebilir. Bu, rozetin güvenilirliği için önemli.
-- [ ] e-Devlet barkod doğrulamasının kurumlara açık bir API'si yok; belgeler şimdilik yönetici tarafından e-Devlet "Belge Doğrulama" ekranında elle kontrol edilip `/admin/documents/{id}` ile onaylanıyor.
-- [ ] Hata izleme (Sentry vb.) ve basit bir yönetici paneli (şu an yönetici işlemleri yalnızca API üzerinden).
-- [ ] Bildirimler (FCM/APNs): yeni teklif geldiğinde satıcıya bildirim.
+**Ürün kalitesi**
+- [ ] Saha testi: 10 evde AR ölçümü ile lazer metre karşılaştırması (hedef: konut MAPE < %5); sonuca göre `M2_TOLERANS`.
+- [ ] Panorama modeli (hazır HorizonNet ağırlığı, sonra saha verisiyle ince ayar) ve iPhone LiDAR için RoomPlan.
+- [ ] Cihaz bütünlüğü doğrulaması (Play Integrity / App Attest): AR köşeleri istemcide üretildiği için sahte köşe gönderilebilir.
+- [ ] Hata izleme (Sentry vb.), yönetici paneli, bildirimler (FCM/APNs).
+
+## Ekip
+
+- **Sudenaz KAYIK** — veritabanı, backend ve değerleme veri hattı
+- **Zeynep ERSÖZ** — yapay zekâ mimarisi ve model eğitimi
+
+## Lisans
+
+Tüm hakları saklıdır; ayrıntı [`LICENSE`](LICENSE). Kod yalnızca incelenmek üzere görünürdür, izinsiz kullanılamaz.
