@@ -41,6 +41,7 @@ def kose_olcumu_kaydet(girdi: KoseOlcumGirdi, db: DB, ben: Ben) -> Olcum:
         kamera_yuksekligi=Decimal(str(round(girdi.kamera_yuksekligi, 2))) if girdi.kamera_yuksekligi else None,
         poligon=[list(k) for k in girdi.koseler], olculen_net_m2=Decimal(str(alan)),
         guven_skoru=Decimal(str(guven)), model_surumu=AR_SURUM if girdi.kaynak == "ar_kose" else "elle",
+        oturum=girdi.oturum,
     )
     db.add(olcum)
     db.flush()

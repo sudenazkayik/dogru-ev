@@ -104,6 +104,8 @@ class Olcum(Base):
     guven_skoru: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
     bodrum_riski: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
     model_surumu: Mapped[str] = mapped_column(String(30))
+    # Aynı AR oturumunda ölçülen odaların poligonları ortak koordinattadır; kroki bunları birlikte çizer.
+    oturum: Mapped[str | None] = mapped_column(String(36))
     olusturma_tarihi: Mapped[datetime] = _now()
 
     __table_args__ = (

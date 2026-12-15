@@ -41,8 +41,9 @@ jobs:
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
+      # Geliştirmedeki sürüm: en yeni kararlı sürümde material.dart "eskimiş" sayılıp analiz kırmızıya düşüyor.
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: 3.47.9, cache: true }
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

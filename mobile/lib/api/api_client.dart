@@ -193,7 +193,7 @@ class Api extends ChangeNotifier {
       (d) => (d as List).map((o) => Olcum.fromJson(o)).toList());
 
   Future<Olcum> koseOlcumu(int mulkId, String odaTipi, List<List<double>> koseler,
-          {required String kaynak, double? kameraYuksekligi}) =>
+          {required String kaynak, double? kameraYuksekligi, String? oturum}) =>
       _cagir(
           () => _dio.post('/measurements/corners', data: {
                 'mulk_id': mulkId,
@@ -201,6 +201,7 @@ class Api extends ChangeNotifier {
                 'koseler': koseler,
                 'kaynak': kaynak,
                 if (kameraYuksekligi != null) 'kamera_yuksekligi': kameraYuksekligi,
+                if (oturum != null) 'oturum': oturum,
               }),
           (d) => Olcum.fromJson(d));
 

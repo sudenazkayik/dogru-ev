@@ -341,3 +341,18 @@ def test_belge_yukleme_ve_onay(client, mulk, giris):
 
 def test_saglik(client):
     assert client.get("/health").json() == {"durum": "ok"}
+
+
+def test_ayni_oturumdaki_odalar_kroki_icin_birlikte_doner(client, mulk):
+    """Tek AR oturumunda ölçülen odalar ortak koordinatta ve aynı oturum kimliğiyle saklanır."""
+    ahmet, mulk_id = mulk()
+    oturum = "3f2b8c1e-0d4a-4b7e-9c11-2a6f5e8d9b00"
+    for oda, koseler in [("salon", [[0, 0], [5, 0], [5, 4], [0, 4]]), ("mutfak", [[5, 0], [8, 0], [8, 3], [5, 3]])]:
+        client.post("/measurements/corners", headers=ahmet,
+                    json={"mulk_id": mulk_id, "oda_tipi": oda, "koseler": koseler, "oturum": oturum}).raise_for_status()
+    olcumler = client.get("/measurements", headers=ahmet, params={"mulk_id": mulk_id}).json()
+    assert [(o["oda_tipi"], o["oturum"]) for o in olcumler] == [("salon", oturum), ("mutfak", oturum)]
+    assert olcumler[1]["poligon"][0] == [5, 0]  # koordinatlar olduğu gibi saklanır (kroki hizası)
+    kotu = client.post("/measurements/corners", headers=ahmet, json={
+        "mulk_id": mulk_id, "oda_tipi": "banyo", "koseler": [[0, 0], [2, 0], [2, 2]], "oturum": "x'; drop"})
+    assert kotu.status_code == 422

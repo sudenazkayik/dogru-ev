@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,9 +47,40 @@ class _OlcumEkraniState extends State<OlcumEkrani> {
     }
   }
 
+  /// Tek AR oturumunda ölçülen odalar aynı oturum kimliğiyle gönderilir; kroki onları evdeki yerlerinde çizer.
   Future<void> _arIleOlc() async {
-    final sonuc = await Navigator.push<ArSonuc>(context, MaterialPageRoute(builder: (_) => const ArKoseEkrani()));
-    if (sonuc != null) await _gonder(sonuc.koseler, 'ar_kose', kameraYuksekligi: sonuc.kameraYuksekligi);
+    final sonuc = await Navigator.push<ArSonuc>(
+        context, MaterialPageRoute(builder: (_) => ArKoseEkrani(cokOda: true, ilkOda: _odaTipi)));
+    if (sonuc == null || !mounted) return;
+    final api = context.read<Api>();
+    final r = Random.secure();
+    String h(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+    final oturum = '${h(8)}-${h(4)}-4${h(3)}-${h(4)}-${h(12)}';
+    setState(() => _gonderiliyor = true);
+    try {
+      var net = 0.0;
+      for (final oda in sonuc.odalar) {
+        final o = await api.koseOlcumu(widget.mulkId, oda.odaTipi ?? _odaTipi, oda.koseler,
+            kaynak: 'ar_kose', kameraYuksekligi: sonuc.kameraYuksekligi, oturum: oturum);
+        if (oda.odaTipi != 'balkon') net += o.olculenNetM2 ?? 0;
+      }
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: const Icon(Icons.verified, size: 40),
+          title: Text('${sonuc.odalar.length} oda · ${m2(net)}'),
+          content: const Text('Ölçümler kaydedildi ve krokiye eklendi. Balkon net alana katılmaz. '
+              'Tüm odaları ölçünce ilanınız "Yapay Zekâ Onaylı m²" rozeti alır.'),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Tamam'))],
+        ),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) hataGoster(context, e);
+    } finally {
+      if (mounted) setState(() => _gonderiliyor = false);
+    }
   }
 
   Future<void> _elleGir() async {
@@ -113,10 +146,11 @@ class _OlcumEkraniState extends State<OlcumEkrani> {
                   Text('Kamerayla ölç (önerilen)', style: tema.textTheme.titleMedium),
                 ]),
                 const SizedBox(height: 8),
-                const Text('1. Telefonu zemine doğru tutup yavaşça gezdirin; zemin algılanınca ızgara görünür.\n'
-                    '2. Odanın köşelerine sırayla dokunun (saat yönünde veya tersine).\n'
-                    '3. Eşyalar köşeyi kapatıyorsa, duvarın zeminle birleştiği en yakın noktaya dokunun.\n'
-                    '4. Tüm köşeler bitince "Bitir"e basın.'),
+                const Text('1. Telefonu zemine doğru tutun; ızgara görününce zemine bir kez dokunun.\n'
+                    '2. Ekranın ortasındaki nişangâhı köşeye getirip "Nokta ekle"ye basın; ilk köşeye dönünce oda kapanır.\n'
+                    '3. Köşe eşyanın arkasındaysa "Duvar" kipini seçin: her duvarın dibinden iki nokta yeter.\n'
+                    '4. Oda bitince telefonu indirmeden sonraki odaya yürüyün; ev krokisi ekranda büyür. '
+                    'Bitince "Evi bitir".'),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _arIleOlc,

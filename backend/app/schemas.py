@@ -100,6 +100,7 @@ class OlcumCikti(Model):
     bodrum_riski: float | None
     poligon: list | None
     model_surumu: str
+    oturum: str | None = None
     olusturma_tarihi: datetime
 
 
@@ -111,6 +112,8 @@ class KoseOlcumGirdi(Model):
     # elle: AR desteklemeyen cihazda kullanıcının girdiği ölçüler (rozet sayılmaz)
     kaynak: Literal["ar_kose", "elle"] = "ar_kose"
     kamera_yuksekligi: float | None = Field(default=None, gt=0, lt=3)
+    # Aynı AR oturumunda ölçülen odalar aynı kimliği taşır (istemcinin ürettiği UUID).
+    oturum: str | None = Field(default=None, pattern=r"^[0-9a-f-]{8,36}$")
 
 
 class KoseOnizlemeGirdi(Model):

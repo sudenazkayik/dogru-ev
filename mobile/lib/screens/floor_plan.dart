@@ -4,69 +4,109 @@ import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 
-/// Basit kat planı (FR-05, MVP): her odanın ölçülen poligonu aynı ölçekle yan yana çizilir.
-/// Odalar arası gerçek konum (kapı hizalama) bir sonraki sürümde eklenecek (Teknik doküman 8.5).
+/// Kroki grupları: aynı AR oturumunda ölçülen odalar ortak koordinattadır ve birlikte çizilir;
+/// oturumu olmayan (ayrı ölçülmüş ya da elle girilmiş) her oda kendi grubudur.
+List<List<Olcum>> krokiGruplari(List<Olcum> olcumler) {
+  final gruplar = <String, List<Olcum>>{};
+  for (final o in olcumler.where((o) => o.poligon.length >= 3)) {
+    gruplar.putIfAbsent(o.oturum ?? 'tek-${o.id}', () => []).add(o);
+  }
+  return gruplar.values.toList();
+}
+
+/// Ev krokisi (FR-05): duvarlar kalın çizgi, her odada adı ve m², kenarlarda metre, köşede ölçek çubuğu.
+/// Aynı oturumdaki odalar evdeki gerçek yerlerinde; farklı gruplar yan yana dizilir.
 class KatPlani extends StatelessWidget {
   const KatPlani({super.key, required this.olcumler});
   final List<Olcum> olcumler;
 
   @override
   Widget build(BuildContext context) {
-    final cizilebilir = olcumler.where((o) => o.poligon.length >= 3).toList();
-    if (cizilebilir.isEmpty) return const Center(child: Text('Çizilebilir oda poligonu yok.'));
+    final gruplar = krokiGruplari(olcumler);
+    if (gruplar.isEmpty) return const Center(child: Text('Çizilebilir oda poligonu yok.'));
     return CustomPaint(
-      painter: _PlanCizici(cizilebilir, Theme.of(context).colorScheme),
+      painter: _KrokiCizici(gruplar, Theme.of(context).colorScheme),
       child: const SizedBox.expand(),
     );
   }
 }
 
-class _PlanCizici extends CustomPainter {
-  _PlanCizici(this.odalar, this.renk);
-  final List<Olcum> odalar;
+String _metre(double v) => v.toStringAsFixed(v < 10 ? 2 : 1).replaceAll('.', ',');
+
+class _KrokiCizici extends CustomPainter {
+  _KrokiCizici(this.gruplar, this.renk);
+  final List<List<Olcum>> gruplar;
   final ColorScheme renk;
 
-  @override
-  void paint(Canvas canvas, Size boyut) {
-    const bosluk = 0.6; // metre
-    // Her odayı kendi sınır kutusunun köşesine taşı ve yan yana diz.
-    final kutular = <(List<Offset>, double, double)>[];
-    for (final o in odalar) {
-      final xs = o.poligon.map((p) => p[0]);
-      final ys = o.poligon.map((p) => p[1]);
-      final minX = xs.reduce(math.min), minY = ys.reduce(math.min);
-      final noktalar = o.poligon.map((p) => Offset(p[0] - minX, p[1] - minY)).toList();
-      kutular.add((noktalar, xs.reduce(math.max) - minX, ys.reduce(math.max) - minY));
-    }
-    final toplamGenislik = kutular.fold<double>(0, (t, k) => t + k.$2 + bosluk) - bosluk;
-    final maxYukseklik = kutular.map((k) => k.$3).reduce(math.max);
-    final olcek = math.min((boyut.width - 24) / toplamGenislik, (boyut.height - 40) / maxYukseklik);
-
-    final dolgu = Paint()..color = renk.primaryContainer;
-    final cizgi = Paint()
-      ..color = renk.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    var x = 12.0;
-    for (var i = 0; i < kutular.length; i++) {
-      final (noktalar, genislik, yukseklik) = kutular[i];
-      final yol = Path()..addPolygon(noktalar.map((p) => Offset(x + p.dx * olcek, 12 + p.dy * olcek)).toList(), true);
-      canvas.drawPath(yol, dolgu);
-      canvas.drawPath(yol, cizgi);
-      final yazi = TextPainter(
-        text: TextSpan(
-          text: '${odaTipleri[odalar[i].odaTipi] ?? 'Oda'}\n${odalar[i].olculenNetM2?.toStringAsFixed(1)} m²',
-          style: TextStyle(color: renk.onPrimaryContainer, fontSize: 11),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: math.max(40, genislik * olcek));
-      yazi.paint(canvas,
-          Offset(x + (genislik * olcek - yazi.width) / 2, 12 + (yukseklik * olcek - yazi.height) / 2));
-      x += (genislik + bosluk) * olcek;
-    }
+  void _yazi(Canvas canvas, String metin, Offset merkez, double boyut, Color renk, {bool kalin = false}) {
+    final tp = TextPainter(
+      text: TextSpan(
+          text: metin, style: TextStyle(color: renk, fontSize: boyut, fontWeight: kalin ? FontWeight.w600 : null)),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, merkez - Offset(tp.width / 2, tp.height / 2));
   }
 
   @override
-  bool shouldRepaint(covariant _PlanCizici eski) => eski.odalar != odalar;
+  void paint(Canvas canvas, Size boyut) {
+    const bosluk = 1.0; // gruplar arası (m)
+    const kenarPay = 16.0, olcekCubugu = 22.0;
+    final kutular = [
+      for (final g in gruplar)
+        () {
+          final p = [for (final o in g) ...o.poligon];
+          final xs = p.map((n) => n[0]), ys = p.map((n) => n[1]);
+          return (minX: xs.reduce(math.min), minY: ys.reduce(math.min),
+              g: xs.reduce(math.max) - xs.reduce(math.min), y: ys.reduce(math.max) - ys.reduce(math.min));
+        }()
+    ];
+    final toplamGenislik = kutular.fold<double>(0, (t, k) => t + k.g + bosluk) - bosluk;
+    final maxYukseklik = kutular.map((k) => k.y).reduce(math.max);
+    final olcek = math.min((boyut.width - 2 * kenarPay) / math.max(toplamGenislik, 0.5),
+        (boyut.height - 2 * kenarPay - olcekCubugu) / math.max(maxYukseklik, 0.5));
+
+    final duvar = Paint()
+      ..color = renk.onSurface
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.miter;
+    var x0 = kenarPay;
+    for (var gi = 0; gi < gruplar.length; gi++) {
+      final k = kutular[gi];
+      Offset o(List<double> p) => Offset(x0 + (p[0] - k.minX) * olcek, kenarPay + (p[1] - k.minY) * olcek);
+      for (final oda in gruplar[gi]) {
+        final noktalar = oda.poligon.map(o).toList();
+        final yol = Path()..addPolygon(noktalar, true);
+        final balkon = oda.odaTipi == 'balkon';
+        canvas.drawPath(yol, Paint()..color = balkon ? renk.surfaceContainerHighest : renk.primaryContainer);
+        canvas.drawPath(yol, duvar..strokeWidth = balkon ? 1.5 : 3);
+        // Kenar uzunlukları: kısa kenarlarda yazı sığmaz, atlanır.
+        for (var i = 0; i < oda.poligon.length; i++) {
+          final a = oda.poligon[i], b = oda.poligon[(i + 1) % oda.poligon.length];
+          final uzunluk = math.sqrt(math.pow(a[0] - b[0], 2) + math.pow(a[1] - b[1], 2));
+          if (uzunluk * olcek < 36) continue;
+          _yazi(canvas, _metre(uzunluk), (o(a) + o(b)) / 2, 9, renk.onSurfaceVariant);
+        }
+        final merkez = noktalar.reduce((t, p) => t + p) / noktalar.length.toDouble();
+        _yazi(canvas, '${odaTipleri[oda.odaTipi] ?? 'Oda'}\n${_metre(oda.olculenNetM2 ?? 0)} m²', merkez, 11,
+            renk.onPrimaryContainer,
+            kalin: true);
+      }
+      x0 += (k.g + bosluk) * olcek;
+    }
+
+    // Ölçek çubuğu: 1 m (oda küçük görünüyorsa 2 ya da 5 m).
+    final metre = [1.0, 2.0, 5.0].firstWhere((m) => m * olcek >= 30, orElse: () => 5.0);
+    final y = boyut.height - 8;
+    final cubuk = Paint()
+      ..color = renk.onSurface
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(kenarPay, y), Offset(kenarPay + metre * olcek, y), cubuk);
+    canvas.drawLine(Offset(kenarPay, y - 4), Offset(kenarPay, y), cubuk);
+    canvas.drawLine(Offset(kenarPay + metre * olcek, y - 4), Offset(kenarPay + metre * olcek, y), cubuk);
+    _yazi(canvas, '${metre.toStringAsFixed(0)} m', Offset(kenarPay + metre * olcek + 16, y - 4), 10, renk.onSurface);
+  }
+
+  @override
+  bool shouldRepaint(covariant _KrokiCizici eski) => eski.gruplar != gruplar;
 }

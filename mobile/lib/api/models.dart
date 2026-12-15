@@ -52,6 +52,7 @@ class Olcum {
   final double? guvenSkoru;
   final double? bodrumRiski;
   final List<List<double>> poligon;
+  final String? oturum; // aynı AR oturumundaki odalar ortak koordinattadır (kroki)
 
   Olcum.fromJson(Map<String, dynamic> j)
       : id = j['id'],
@@ -63,7 +64,8 @@ class Olcum {
         olculenNetM2 = _dn(j['olculen_net_m2']),
         guvenSkoru = _dn(j['guven_skoru']),
         bodrumRiski = _dn(j['bodrum_riski']),
-        poligon = ((j['poligon'] as List?) ?? []).map((p) => (p as List).map((e) => _d(e)).toList()).toList();
+        poligon = ((j['poligon'] as List?) ?? []).map((p) => (p as List).map((e) => _d(e)).toList()).toList(),
+        oturum = j['oturum'];
 }
 
 class Medya {
