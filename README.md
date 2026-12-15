@@ -3,7 +3,7 @@
 [![CI](https://github.com/sudenazkayik/dogru-ev/actions/workflows/ci.yml/badge.svg)](https://github.com/sudenazkayik/dogru-ev/actions/workflows/ci.yml)
 
 Konut ilanlarında metrekareyi telefonla **ölçen** ve ilan metnini ölçümle, belgelerle ve mevzuatla **denetleyen**
-mobil emlak uygulaması. Trakya Üniversitesi, Bilişim Sistemleri ve Teknolojileri bitirme projesi.
+mobil emlak uygulaması.
 
 - **Ölçüm:** ARCore/ARKit ile odalar ölçülür; ölçülen net alan ilan girişinde üst sınırdır, uyumlu ilanlar
   "Yapay Zekâ Onaylı m²" rozeti alır. Tek oturumda birden çok oda ölçülünce evin krokisi çıkar.
